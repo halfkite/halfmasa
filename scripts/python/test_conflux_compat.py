@@ -20,7 +20,7 @@ STUBS = {
     "io/github/halfmasa/xaerobinding/config/Configs.java": """package io.github.halfmasa.xaerobinding.config;
 public class Configs {public static class V {public boolean flag=true; public int n=128; public boolean getBooleanValue(){return flag;} public int getIntegerValue(){return n;}}
 public static final V CONFLUX_MAP_EXTENSIONS=new V(), CONFLUX_MAP_UNKNOWN_HEIGHT=new V(), CONFLUX_MAP_ALL_DIMENSIONS=new V(),CONFLUX_MAP_PUBLIC_WAYPOINTS=new V(),CONFLUX_MAP_CLOSE_AFTER_TELEPORT=new V();} """,
-    "net/fabricmc/loader/api/FabricLoader.java": "package net.fabricmc.loader.api; public class FabricLoader {public static boolean installed=true;public static FabricLoader getInstance(){return new FabricLoader();} public boolean isModLoaded(String id){return installed;}}",
+    "net/fabricmc/loader/api/FabricLoader.java": "package net.fabricmc.loader.api; public class FabricLoader {public static boolean installed=true;public static FabricLoader getInstance(){return new FabricLoader();} public boolean isModLoaded(String id){return installed;} public java.util.Optional<ModContainer> getModContainer(String id){return java.util.Optional.empty();}}",
     "fi/dy/masa/malilib/interfaces/IClientTickHandler.java": "package fi.dy.masa.malilib.interfaces; public interface IClientTickHandler {void onClientTick(net.minecraft.client.Minecraft client);}",
     "io/github/halfmasa/xaerobinding/XaeroWorldBinding.java": "package io.github.halfmasa.xaerobinding;public class XaeroWorldBinding {public static final org.slf4j.Logger LOGGER=org.slf4j.LoggerFactory.getLogger(\"ConfluxTest\");}",
     "net/minecraft/client/Minecraft.java": """package net.minecraft.client;
@@ -159,7 +159,13 @@ class ConfluxCompatibilityTest(unittest.TestCase):
         jars.append((ROOT / "build/port-classpath-26.3.txt").read_text(encoding="utf-8").strip())
         cls.cp = os.pathsep.join([str(cls.folder), *jars])
         source_root = ROOT / "src/main/java/io/github/halfmasa/xaerobinding"
-        files += [source_root / p for p in ["compat/ConfluxMapCapabilities.java", "feature/ConfluxMapApiCompat.java", "feature/ConfluxMapLegacyTeleport.java", "mixin/XaeroMixinPlugin.java"]]
+        files += [source_root / path for path in (
+            "compat/ConfluxMapCapabilities.java",
+            "compat/RenderPipelineCompatibility.java",
+            "feature/ConfluxMapApiCompat.java",
+            "feature/ConfluxMapLegacyTeleport.java",
+            "mixin/XaeroMixinPlugin.java",
+        )]
         files += list(api_root.glob("*.java"))
         subprocess.run([str(cls.java / "javac.exe"), "-proc:none", "-encoding", "UTF-8", "-cp", cls.cp, "-d", str(cls.folder), *(str(p) for p in files)], check=True, capture_output=True)
 

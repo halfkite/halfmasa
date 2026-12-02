@@ -1,7 +1,10 @@
 //#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.favorites;
 
+import fi.dy.masa.malilib.config.IConfigBase;
+import fi.dy.masa.malilib.gui.GuiConfigsBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
+import fi.dy.masa.malilib.gui.interfaces.IKeybindConfigGui;
 //#if MC >= 1.21.11
 import fi.dy.masa.malilib.render.GuiContext;
 //#else
@@ -9,13 +12,14 @@ import fi.dy.masa.malilib.render.GuiContext;
 //#endif
 import fi.dy.masa.malilib.util.StringUtils;
 import io.github.halfmasa.xaerobinding.config.Configs;
+import net.minecraft.locale.Language;
 //#if MC >= 26.3
 import fi.dy.masa.malilib.util.input.ScanCodes;
 //#else
 //$$ import com.mojang.blaze3d.platform.InputConstants;
 //#endif
 
-/** Reads membership on render so duplicate presentations of the same config stay in sync. */
+/** Refreshes the star when membership or the language changes. */
 public final class MasaFavoriteButton extends ButtonGeneric
 {
     //#if MC >= 26.3
@@ -25,24 +29,37 @@ public final class MasaFavoriteButton extends ButtonGeneric
     //#endif
     public static int size() { return Configs.MASA_FAVORITES_STAR_SIZE.getIntegerValue(); }
     public static int space() { return size() + 2; }
-    private final MasaConfigCatalog.Entry entry;
+    private final IConfigBase config;
+    private final String mod;
     private boolean saveFailed;
+    private Language labelLanguage;
+    private int labelRevision = -1;
+    private boolean labelFavorite;
+    private boolean labelSaveFailed;
 
-    public MasaFavoriteButton(int x, int y, MasaConfigCatalog.Entry entry, Runnable onChanged)
+    public MasaFavoriteButton(int x, int y, IKeybindConfigGui host, IConfigBase config, Runnable onChanged)
     {
         super(x, y, size(), size(), "");
         this.setRenderDefaultBackground(false);
-        this.entry = entry;
+        this.config = config;
+        this.mod = host.getModId();
         this.updateLabel();
         this.setActionListener((button, mouse) -> {
             if (mouse != LEFT_MOUSE) return;
-            this.saveFailed = !MasaFavoritesStore.get().setFavorite(entry.key(), !MasaFavoritesStore.get().contains(entry.key()));
+            var entry = MasaConfigCatalog.lookup(config);
+            if (entry == null)
+            {
+                if (host instanceof GuiConfigsBase screen) MasaConfigCatalog.indexPage(screen);
+                entry = MasaConfigCatalog.observe(this.mod, config);
+            }
+            var store = MasaFavoritesStore.get();
+            this.saveFailed = entry == null || !store.setFavorite(entry.key(), !store.contains(entry.key()));
             this.updateLabel();
             if (!this.saveFailed) onChanged.run();
         });
     }
 
-    public static boolean isShown(fi.dy.masa.malilib.gui.interfaces.IKeybindConfigGui host)
+    public static boolean isShown(IKeybindConfigGui host)
     {
         return io.github.halfmasa.xaerobinding.config.Configs.MASA_FAVORITES.getBooleanValue() &&
                 (host instanceof MasaFavoritesScreen ||
@@ -51,9 +68,20 @@ public final class MasaFavoriteButton extends ButtonGeneric
 
     private boolean updateLabel()
     {
-        boolean favorite = MasaFavoritesStore.get().contains(this.entry.key());
+        Language language = Language.getInstance();
+        int revision = MasaFavoritesStore.get().revision();
+        if (language == this.labelLanguage && revision == this.labelRevision && this.saveFailed == this.labelSaveFailed)
+            return this.labelFavorite;
+        boolean favorite = MasaConfigCatalog.isFavorite(this.mod, this.config);
+        var entry = MasaConfigCatalog.lookup(this.config);
+        this.labelLanguage = language;
+        this.labelRevision = revision;
+        this.labelFavorite = favorite;
+        this.labelSaveFailed = this.saveFailed;
         this.setDisplayString(favorite ? "\u2605" : "\u2606");
-        this.setHoverStrings(this.entry.modId() + ": " + this.entry.identity().getConfigGuiDisplayName(),
+        String source = entry == null ? this.mod : entry.modId();
+        IConfigBase identity = entry == null ? this.config : entry.identity();
+        this.setHoverStrings(source + ": " + identity.getConfigGuiDisplayName(),
                 StringUtils.translate(this.saveFailed ? "halfmasa.gui.favorites.save_failed" : favorite
                         ? "halfmasa.gui.favorites.remove" : "halfmasa.gui.favorites.add"));
         return favorite;

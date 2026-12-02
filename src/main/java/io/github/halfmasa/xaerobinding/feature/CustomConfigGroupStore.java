@@ -92,11 +92,12 @@ public final class CustomConfigGroupStore
         if (HALF_MASA_SOURCE.equals(normalizeSource(source)) && templates != null)
         {
             ensureLoaded();
+            addedGroups = migrateInvisibleMarkerChild();
             if (this.initializedDefaultVersions.contains(HALF_MASA_SOURCE + "::" + BUILT_IN_GROUPS_VERSION))
             {
                 var pickerGroups = templates.stream().filter(template -> template != null &&
                         Configs.BETTER_REGISTRY_PICKER.getName().equals(template.mainConfig)).toList();
-                addedGroups = ensureDefaults(source, pickerGroups, "registry-picker-v1", false);
+                addedGroups |= ensureDefaults(source, pickerGroups, "registry-picker-v1", false);
             }
             String migration = HALF_MASA_SOURCE + "::favorites-independent-v1";
             if (!this.initializedDefaultVersions.contains(migration))
@@ -127,6 +128,23 @@ public final class CustomConfigGroupStore
         //#endif
         return ensureDefaults(source, templates, BUILT_IN_GROUPS_VERSION, true) || addedGroups;
     }
+
+    //#if MC >= 1.21.1
+    private boolean migrateInvisibleMarkerChild()
+    {
+        if (!this.initializedDefaultVersions.contains(HALF_MASA_SOURCE + "::" + BUILT_IN_GROUPS_VERSION)
+                || !this.initializedDefaultVersions.add(HALF_MASA_SOURCE + "::invisible-marker-particles-v1")) return false;
+        String name = Configs.INVISIBLE_BYPASS_TWEAKEROO_PARTICLES.getName();
+        String child = reference(HALF_MASA_SOURCE, name);
+        Group group = find("builtin_halfmasa_invisibleBlocks");
+        boolean added = group != null && sameMain(group, HALF_MASA_SOURCE, Configs.INVISIBLE_BLOCKS.getName())
+                && this.groups.stream().noneMatch(other -> sameMain(other, HALF_MASA_SOURCE, name)
+                        || other.children.contains(child));
+        if (added) group.children.add(child);
+        save();
+        return added;
+    }
+    //#endif
 
     private boolean ensureDefaults(String source, List<GroupTemplate> templates, String version,
                                    boolean migrateLegacyItemChild)

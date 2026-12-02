@@ -202,7 +202,7 @@ public final class MasaConfigCatalog
 
     private static Entry register(String mod, String path, IConfigBase config)
     {
-        if (config == null || config instanceof ConfigGroupHeader || config.getName().endsWith("Expanded")) return null;
+        if (!canFavorite(config)) return null;
         IConfigBase identity = canonical(config);
         Entry existing = OBJECTS.get(identity);
         if (existing != null) return existing;
@@ -226,13 +226,36 @@ public final class MasaConfigCatalog
 
     public static Entry observe(String mod, IConfigBase config)
     {
-        if (config == null) return null;
+        if (!canFavorite(config)) return null;
         IConfigBase identity = canonical(config);
         Entry known = OBJECTS.get(identity);
         if (known != null) return known;
         indexMod(mod);
         known = OBJECTS.get(identity);
-        return known != null ? known : register(mod, "observed/" + identity.getClass().getName() + "/" + config.getName(), config);
+        return known != null ? known : register(mod, observedPath(config, identity), config);
+    }
+
+    public static boolean canFavorite(IConfigBase config)
+    {
+        return config != null && !(config instanceof ConfigGroupHeader) && !config.getName().endsWith("Expanded");
+    }
+
+    private static String observedPath(IConfigBase config, IConfigBase identity)
+    {
+        return "observed/" + identity.getClass().getName() + "/" + config.getName();
+    }
+
+    public static boolean isFavorite(String mod, IConfigBase config)
+    {
+        if (!canFavorite(config)) return false;
+        IConfigBase identity = canonical(config);
+        Entry entry = OBJECTS.get(identity);
+        var store = MasaFavoritesStore.get();
+        if (entry != null) return store.contains(entry.key());
+        if (!store.hasConfigFavorites(mod)) return false;
+        String path = observedPath(config, identity);
+        String key = mod + ":" + path;
+        return store.contains(key) && !ENTRIES.containsKey(key) && register(mod, path, config) != null;
     }
 
     public static Entry lookup(IConfigBase config) { return config == null ? null : OBJECTS.get(canonical(config)); }

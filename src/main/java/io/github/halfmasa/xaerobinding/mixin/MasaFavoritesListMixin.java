@@ -29,6 +29,7 @@ public abstract class MasaFavoritesListMixin
     private void halfmasa$pinFavorites(CallbackInfoReturnable<Collection<ConfigOptionWrapper>> cir)
     {
         if (!Configs.MASA_FAVORITES.getBooleanValue() || this.parent instanceof MasaFavoritesScreen) return;
+        if (!MasaFavoritesStore.get().hasConfigFavorites(this.parent.getModId())) return;
         if (Configs.MASA_FAVORITES_SHOW_STARS.getBooleanValue() || Configs.MASA_FAVORITES_PIN.getBooleanValue())
             MasaConfigCatalog.indexPage(this.parent);
         if ((Object) this instanceof ActionConfigListWidget || !Configs.MASA_FAVORITES_PIN.getBooleanValue()) return;
@@ -39,14 +40,13 @@ public abstract class MasaFavoritesListMixin
     private void halfmasa$sortedFavorites(CallbackInfoReturnable<Comparator<ConfigOptionWrapper>> cir)
     {
         if (!Configs.MASA_FAVORITES.getBooleanValue() || !Configs.MASA_FAVORITES_PIN.getBooleanValue() || (Object) this instanceof ActionConfigListWidget ||
-                this.parent instanceof MasaFavoritesScreen || MasaFavoritesStore.get().isEmpty()) return;
+                this.parent instanceof MasaFavoritesScreen || !MasaFavoritesStore.get().hasConfigFavorites(this.parent.getModId())) return;
         Comparator<ConfigOptionWrapper> original = cir.getReturnValue();
         var unpinned = new IdentityHashMap<ConfigOptionWrapper, Boolean>();
+        String mod = this.parent.getModId();
         cir.setReturnValue(Comparator.<ConfigOptionWrapper, Boolean>comparing(wrapper ->
-                unpinned.computeIfAbsent(wrapper, option -> {
-                    var entry = MasaConfigCatalog.observe(this.parent.getModId(), option.getConfig());
-                    return entry == null || !MasaFavoritesStore.get().contains(entry.key());
-                })).thenComparing(original));
+                unpinned.computeIfAbsent(wrapper, option -> !MasaConfigCatalog.isFavorite(mod, option.getConfig())))
+                .thenComparing(original));
     }
 }
 //#endif

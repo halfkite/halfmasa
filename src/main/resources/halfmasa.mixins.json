@@ -90,6 +90,8 @@
     "InvisibleBlockMarkerMixin",
     "BlockMarkerStateMixin",
     "BlockMarkerVisibilityMixin",
+    "TweakerooMarkerParticleEngineMixin",
+    "TweakerooMarkerParticleConfigMixin",
     "MinecraftSwingContextMixin",
     "LivingEntitySwingTrackingMixin",
     "RemoveSwingAnimationMixin",

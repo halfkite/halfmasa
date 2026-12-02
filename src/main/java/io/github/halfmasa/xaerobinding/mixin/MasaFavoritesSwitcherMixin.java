@@ -29,8 +29,10 @@ public abstract class MasaFavoritesSwitcherMixin implements MasaSwitcherAccess
     {
         GuiConfigsBase screen = (GuiConfigsBase) (Object) this;
         String id = screen.getModId();
-        return MasaConfigSwitcher.enabled() && id != null && !id.isBlank()
-                ? MasaGadgetCompat.registerCurrentPage(screen) : original.call(registry, type);
+        if (id == null || id.isBlank()) return original.call(registry, type);
+        if (MasaConfigSwitcher.enabled()) return MasaGadgetCompat.registerCurrentPage(screen);
+        // Returning null for a new ID lets MaLiLib register it without probing unrelated factories.
+        return MasaGadgetCompat.registeredPage(id);
     }
 
     @Inject(method = "buildConfigSwitcher", at = @At("TAIL"))

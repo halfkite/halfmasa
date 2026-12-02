@@ -175,6 +175,11 @@ processResources {
             '"JeiItemHistoryMixin"',
             '"JeiItemHistoryBookmarkMixin"'
     ]
+    def legacyJeiIntegrationMixins = jeiHistoryLayoutMixins + [
+            '"JeiItemHistoryCaptureMixin"',
+            '"JeiItemGiveHistoryMixin"',
+            '"JeiItemHistoryInputMixin"'
+    ]
     def legacyBookEditMixins = [
             '"BookEditScreenMixin"',
             '"BookEditDisplayCacheMixin"'
@@ -234,6 +239,10 @@ processResources {
                     '"LitematicaPasteDirectBlockFilterMixin"', '"LitematicaPasteCommandBlockFilterMixin"',
                     '"ConfigSearchBarAccessor"', '"MaLiLibConfigListRecreationMixin"'
             ].any { line.contains(it) }) {
+                return null
+            }
+            // Keep legacy JEI's native UI independent of HalfMasa's history integration.
+            if (project.mcVersion <= 1_21_01 && legacyJeiIntegrationMixins.any { line.contains(it) }) {
                 return null
             }
             if (!project.hasProperty('jei_compile_version') &&

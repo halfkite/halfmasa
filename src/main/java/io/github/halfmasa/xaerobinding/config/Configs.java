@@ -1067,9 +1067,12 @@ public final class Configs implements IConfigHandler
     public static final ConfigBooleanHotkeyed INVISIBLE_SHOW_LIGHT = new ConfigBooleanHotkeyed("invisibleShowLight", true, "").apply(CLIENT_KEY);
     public static final ConfigBooleanHotkeyed INVISIBLE_SHOW_STRUCTURE_VOID = new ConfigBooleanHotkeyed("invisibleShowStructureVoid", true, "").apply(CLIENT_KEY);
     public static final ConfigBooleanHotkeyed INVISIBLE_HOLD_ONLY = new ConfigBooleanHotkeyed("invisibleHoldOnly", false, "").apply(CLIENT_KEY);
+    public static final ConfigBooleanHotkeyed INVISIBLE_BYPASS_TWEAKEROO_PARTICLES = new ConfigBooleanHotkeyed(
+            "invisibleBypassTweakerooParticles", false, "").apply(CLIENT_KEY);
     public static final ConfigHotkey INVISIBLE_HOLD_KEY = new ConfigHotkey("invisibleHoldKey", "", KeybindSettings.MODIFIER_INGAME).apply(CLIENT_KEY);
     private static final List<IConfigBase> INVISIBLE_BLOCK_CHILDREN = List.of(
-            INVISIBLE_SHOW_BARRIER, INVISIBLE_SHOW_LIGHT, INVISIBLE_SHOW_STRUCTURE_VOID, INVISIBLE_HOLD_ONLY, INVISIBLE_HOLD_KEY);
+            INVISIBLE_SHOW_BARRIER, INVISIBLE_SHOW_LIGHT, INVISIBLE_SHOW_STRUCTURE_VOID,
+            INVISIBLE_BYPASS_TWEAKEROO_PARTICLES, INVISIBLE_HOLD_ONLY, INVISIBLE_HOLD_KEY);
     public static final ConfigBooleanHotkeyed REMOVE_COOLDOWN_ANIMATIONS = new ConfigBooleanHotkeyed("removeCooldownAnimations", false, "").apply(CLIENT_KEY);
     public static final ConfigBoolean REMOVE_COOLDOWN_EXPANDED = new ConfigBoolean("removeCooldownExpanded", false).apply(CLIENT_KEY);
     public static final ConfigBooleanHotkeyed REMOVE_ATTACK_SWING = new ConfigBooleanHotkeyed("removeAttackSwing", false, "").apply(CLIENT_KEY);
@@ -1242,7 +1245,8 @@ public final class Configs implements IConfigHandler
                     BOSS_BAR_MERGE_PROGRESS_MODE, BOSS_BAR_MERGE_SHOW_COUNT, BOSS_BAR_MERGE_MAX_BARS,
                     BOSS_BAR_SHOW_HEALTH, BOSS_BAR_COMPACT, BOSS_BAR_SCALE, BOSS_BAR_HOLD_ONLY, BOSS_BAR_HOLD_KEY,
                     INVISIBLE_BLOCKS, INVISIBLE_BLOCKS_EXPANDED,
-                    INVISIBLE_SHOW_BARRIER, INVISIBLE_SHOW_LIGHT, INVISIBLE_SHOW_STRUCTURE_VOID, INVISIBLE_HOLD_ONLY, INVISIBLE_HOLD_KEY,
+                    INVISIBLE_SHOW_BARRIER, INVISIBLE_SHOW_LIGHT, INVISIBLE_SHOW_STRUCTURE_VOID,
+                    INVISIBLE_BYPASS_TWEAKEROO_PARTICLES, INVISIBLE_HOLD_ONLY, INVISIBLE_HOLD_KEY,
                     REMOVE_COOLDOWN_ANIMATIONS, REMOVE_COOLDOWN_EXPANDED,
                     REMOVE_ATTACK_SWING, REMOVE_INTERACT_SWING, REMOVE_ITEM_COOLDOWN_OVERLAY, REMOVE_EQUIP_ANIMATION,
 //#endif
@@ -1673,7 +1677,8 @@ public final class Configs implements IConfigHandler
                     AUTO_EAT, AUTO_EAT_SOURCE_HOTKEY,
                     BETTER_BOSS_BAR, BOSS_BAR_MERGE, BOSS_BAR_SHOW_HEALTH, BOSS_BAR_COMPACT,
                     INVISIBLE_BLOCKS, INVISIBLE_SHOW_BARRIER, INVISIBLE_SHOW_LIGHT, INVISIBLE_SHOW_STRUCTURE_VOID,
-                    INVISIBLE_HOLD_ONLY, INVISIBLE_HOLD_KEY, BOSS_BAR_HOLD_ONLY, BOSS_BAR_HOLD_KEY,
+                    INVISIBLE_BYPASS_TWEAKEROO_PARTICLES, INVISIBLE_HOLD_ONLY, INVISIBLE_HOLD_KEY,
+                    BOSS_BAR_HOLD_ONLY, BOSS_BAR_HOLD_KEY,
                     BOSS_BAR_MERGE_DIFFERENT_HEALTH, BOSS_BAR_MERGE_SHOW_COUNT,
                     AUTO_EAT_RESTORE_SLOT, AUTO_EAT_SILENT, AUTO_EAT_PAUSE_COMBAT,
                     REMOVE_COOLDOWN_ANIMATIONS, REMOVE_ATTACK_SWING, REMOVE_INTERACT_SWING,

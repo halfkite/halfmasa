@@ -24,7 +24,7 @@ public final class MasaFavoritesOrder
             ConfigExpansionProvider provider)
     {
         if (!Configs.MASA_FAVORITES.getBooleanValue() || !Configs.MASA_FAVORITES_PIN.getBooleanValue()) return List.copyOf(entries);
-        if (MasaFavoritesStore.get().isEmpty()) return List.copyOf(entries);
+        if (!MasaFavoritesStore.get().hasConfigFavorites(mod)) return List.copyOf(entries);
         List<ConfigOptionWrapper> result = new ArrayList<>();
         Map<IConfigBase, List<ConfigOptionWrapper>> blocks = new LinkedHashMap<>();
         for (var entry : entries)
@@ -59,19 +59,15 @@ public final class MasaFavoritesOrder
         for (var block : blocks.entrySet())
         {
             IConfigBase root = block.getKey();
-            boolean favorite = isFavorite(mod, root) ||
-                    (provider != null && provider.getExpansionChildren(root).stream().anyMatch(config -> isFavorite(mod, config))) ||
-                    block.getValue().stream().map(ConfigOptionWrapper::getConfig).anyMatch(config -> config != root && isFavorite(mod, config));
+            boolean favorite = MasaConfigCatalog.isFavorite(mod, root) ||
+                    (provider != null && provider.getExpansionChildren(root).stream().anyMatch(config -> MasaConfigCatalog.isFavorite(mod, config))) ||
+                    block.getValue().stream().map(ConfigOptionWrapper::getConfig)
+                            .anyMatch(config -> config != root && MasaConfigCatalog.isFavorite(mod, config));
             (favorite ? result : remaining).addAll(block.getValue());
         }
         result.addAll(remaining);
         blocks.clear();
     }
 
-    private static boolean isFavorite(String mod, IConfigBase config)
-    {
-        var entry = MasaConfigCatalog.observe(mod, config);
-        return entry != null && MasaFavoritesStore.get().contains(entry.key());
-    }
 }
 //#endif

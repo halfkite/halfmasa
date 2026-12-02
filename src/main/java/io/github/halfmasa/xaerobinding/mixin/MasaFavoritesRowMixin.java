@@ -25,7 +25,6 @@ import io.github.halfmasa.xaerobinding.favorites.MasaConfigCatalog;
 import io.github.halfmasa.xaerobinding.favorites.MasaFavoriteButton;
 import io.github.halfmasa.xaerobinding.favorites.MasaFavoritePosition;
 import io.github.halfmasa.xaerobinding.favorites.MasaFavoritesScreen;
-import io.github.halfmasa.xaerobinding.config.ConfigGroupHeader;
 
 @Mixin(value = WidgetConfigOption.class, remap = false)
 public abstract class MasaFavoritesRowMixin extends WidgetConfigOptionBase<ConfigOptionWrapper>
@@ -86,7 +85,7 @@ public abstract class MasaFavoritesRowMixin extends WidgetConfigOptionBase<Confi
         //#else
         //$$ int labelIndex=3, valueIndex=4, configIndex=5;
         //#endif
-        if (args.get(configIndex) instanceof ConfigGroupHeader) return;
+        if (!MasaConfigCatalog.canFavorite(args.get(configIndex))) return;
         int space = MasaFavoriteButton.space();
         if (this.host instanceof MasaFavoritesScreen)
         {
@@ -122,8 +121,8 @@ public abstract class MasaFavoritesRowMixin extends WidgetConfigOptionBase<Confi
             WidgetListConfigOptionsBase<?, ?> parent, CallbackInfo ci)
     {
         if (!MasaFavoriteButton.isShown(host)) return;
-        var entry = MasaConfigCatalog.observe(host.getModId(), wrapper.getConfig());
-        if (entry == null) return;
+        var config = wrapper.getConfig();
+        if (!MasaConfigCatalog.canFavorite(config)) return;
         int starX;
         boolean left = MasaFavoritePosition.isLeft();
         int afterReset = 0;
@@ -148,6 +147,7 @@ public abstract class MasaFavoritesRowMixin extends WidgetConfigOptionBase<Confi
         starX = left ? this.getX() : afterReset;
         if (host instanceof MasaFavoritesScreen favorites && this.halfmasa$sourceWidth > 0)
         {
+            var entry = MasaConfigCatalog.lookup(config);
             int sourceX = afterReset + (left ? 0 : MasaFavoriteButton.space());
             String source = MasaConfigCatalog.sourceName(entry.modId());
             if (MasaFavoritesScreen.canJumpToSource())
@@ -156,7 +156,7 @@ public abstract class MasaFavoritesRowMixin extends WidgetConfigOptionBase<Confi
                 this.addLabel(sourceX + 4, y + 7, this.halfmasa$sourceWidth, 8, 0xFFCCCCCC,
                         favorites.sourceLabel(source, this.halfmasa$sourceWidth));
         }
-        this.addWidget(new MasaFavoriteButton(starX, y + (22 - MasaFavoriteButton.size()) / 2, entry, () -> {
+        this.addWidget(new MasaFavoriteButton(starX, y + (22 - MasaFavoriteButton.size()) / 2, host, config, () -> {
             if (host instanceof io.github.halfmasa.xaerobinding.favorites.MasaFavoritesScreen ||
                     !Configs.MASA_FAVORITES_PIN.getBooleanValue()) return;
             int scroll = parent.getScrollbar().getValue();

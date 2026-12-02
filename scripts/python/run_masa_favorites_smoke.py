@@ -49,29 +49,74 @@ public class FavoritesSmoke implements ClientModInitializer {
  static void check(boolean condition,String name){if(!condition)throw new AssertionError(name);System.out.println("FAVORITES_CHECK "+name);}
  public void onInitializeClient(){}
  static class ConfigProbe extends GuiConfigsBase {
-  ConfigProbe(){super(10,50,"halfmasa_perf_b",null,"Performance probe");}
-  public List<ConfigOptionWrapper> getConfigs(){return List.of();}
+  static final ConfigBoolean option=new ConfigBoolean("menuProbe",false);
+  ConfigProbe(String id){super(10,50,id,null,"Performance probe");}
+  public List<ConfigOptionWrapper> getConfigs(){return ConfigOptionWrapper.createFor(List.of(option));}
  }
  static void measureMenuOpen(Minecraft mc)throws Exception{
   var registry=fi.dy.masa.malilib.registry.Registry.CONFIG_SCREEN;
   if(Boolean.getBoolean("favorites.restart"))return;
+  boolean favoritesEnabled=Configs.MASA_FAVORITES.getBooleanValue();
   int[] factories={0};
+  var store=MasaFavoritesStore.get();
+  boolean verify=Boolean.getBoolean("favorites.verifyMenuCost");
+  String unrelated="screen:halfmasa_perf_bookmark";
   var original=registry.getAllModsWithConfigScreens().stream().filter(page->MasaGadgetCompat.modId(page).equals("halfmasa")).findFirst().orElseThrow();
-  var probe=new fi.dy.masa.malilib.util.data.ModInfo("halfmasa_perf_b","Performance probe",()->{factories[0]++;return new ConfigProbe();});
+  var probe=new fi.dy.masa.malilib.util.data.ModInfo("halfmasa_perf_b","Performance probe",()->{factories[0]++;return new ConfigProbe("halfmasa_perf_b");});
   registry.registerConfigScreenFactory(probe);
   try {
-   for(int sample=0;sample<6;sample++){
-    factories[0]=0;
-    long start=System.nanoTime();
-    MinecraftClientCompat.setScreen(mc,new HalfMasaConfigScreen());
-    long elapsed=System.nanoTime()-start;
-    boolean discovered=field(MasaConfigCatalog.class,"discovered").getBoolean(null);
-    System.out.printf(Locale.ROOT,"FAVORITES_MENU_OPEN %d %.3fms factories=%d discovered=%s%n",sample,elapsed/1_000_000.0,factories[0],discovered);
-    if(Boolean.getBoolean("favorites.verifyMenuCost"))check(!discovered&&factories[0]==0,"ordinary page opens without global discovery or unrelated factory");
+   for(boolean enabled:new boolean[]{false,true}){
+    Configs.MASA_FAVORITES.setBooleanValue(enabled);
+    for(int sample=0;sample<6;sample++){
+     String id=sample==0?(enabled?"halfmasa_perf_enabled":"halfmasa_perf_disabled"):"halfmasa_perf_b";
+     if(sample==3&&verify)check(store.setFavorite(unrelated,true),"save unrelated screen favorite");
+     var page=new ConfigProbe(id);
+     factories[0]=0;
+     long start=System.nanoTime();
+     MinecraftClientCompat.setScreen(mc,page);
+     long elapsed=System.nanoTime()-start;
+     boolean discovered=field(MasaConfigCatalog.class,"discovered").getBoolean(null);
+     boolean indexed=((Set<?>)field(MasaConfigCatalog.class,"INDEXED_MODS").get(null)).contains(id);
+     System.out.printf(Locale.ROOT,"FAVORITES_MENU_OPEN enabled=%s sample=%d %.3fms factories=%d discovered=%s indexed=%s%n",enabled,sample,elapsed/1_000_000.0,factories[0],discovered,indexed);
+     if(verify){
+      check(!discovered&&factories[0]==0&&!indexed&&MasaConfigCatalog.lookup(page.option)==null,
+       "ordinary page opens without probing factories or indexing configs");
+      if(enabled)check(buttonText(star(visibleRow(page,page.option))).equals("\u2606"),"unindexed config shows an empty star");
+     }
+     MinecraftClientCompat.setScreen(mc,title);
+    }
+    if(verify){
+     for(var id:List.of("halfmasa","tweakeroo","minihud","litematica")){
+      var registered=MasaGadgetCompat.registeredPage(id);
+      if(registered==null)continue;
+      var page=(GuiConfigsBase)MasaGadgetCompat.supplier(registered).get();
+      factories[0]=0;
+      MinecraftClientCompat.setScreen(mc,page);
+      check(factories[0]==0&&!((Set<?>)field(MasaConfigCatalog.class,"INDEXED_MODS").get(null)).contains(id),
+       id+" opens without probing other factories or indexing configs, favorites="+enabled);
+      MinecraftClientCompat.setScreen(mc,title);
+     }
+    }
+   }
+   if(verify){
+    var page=new ConfigProbe("halfmasa_perf_b");
+    MinecraftClientCompat.setScreen(mc,page);
+    var row=visibleRow(page,page.option);
+    click(star(row));
+    var entry=MasaConfigCatalog.lookup(page.option);
+    check(entry!=null&&store.contains(entry.key()),"first star click resolves and saves the config key");
+    var reopening=new ConfigProbe("halfmasa_perf_b");
+    MinecraftClientCompat.setScreen(mc,reopening);
+    check(buttonText(star(visibleRow(reopening,reopening.option))).equals("\u2605"),
+     "reopening a dynamic config shows its saved favorite");
+    check(store.setFavorite(entry.key(),false),"remove menu probe favorite");
     MinecraftClientCompat.setScreen(mc,title);
    }
   }finally{
-   ((Map<?,?>)field(registry.getClass(),"modsMap").get(registry)).remove("halfmasa_perf_b");
+   if(verify)store.setFavorite(unrelated,false);
+   Configs.MASA_FAVORITES.setBooleanValue(favoritesEnabled);
+   var registered=(Map<?,?>)field(registry.getClass(),"modsMap").get(registry);
+   for(var id:List.of("halfmasa_perf_b","halfmasa_perf_enabled","halfmasa_perf_disabled"))registered.remove(id);
    registry.registerConfigScreenFactory(original);
   }
  }

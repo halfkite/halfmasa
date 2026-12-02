@@ -162,6 +162,15 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
         {
             return FabricLoader.getInstance().isModLoaded("modmenu");
         }
+        if (mixinClassName.endsWith("TweakerooMarkerParticleEngineMixin")
+                || mixinClassName.endsWith("TweakerooMarkerParticleConfigMixin"))
+        {
+            //#if MC >= 1.21.1
+            return FabricLoader.getInstance().isModLoaded("tweakeroo");
+            //#else
+            //$$ return false;
+            //#endif
+        }
         if (mixinClassName.endsWith("TweakerooConfigListMixin"))
         {
             return FabricLoader.getInstance().isModLoaded("tweakeroo");

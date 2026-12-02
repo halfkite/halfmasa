@@ -26,6 +26,8 @@ public final class MasaFavoritesStore
             Configs.getHalfMasaDirectory().resolve("masa-favorites.json"));
     private final Path file;
     private final Set<String> favorites = new LinkedHashSet<>();
+    private final Set<String> configSources = new LinkedHashSet<>();
+    private int revision;
     private boolean loaded;
     private boolean writable = true;
 
@@ -48,6 +50,18 @@ public final class MasaFavoritesStore
     {
         this.load();
         return this.favorites.isEmpty();
+    }
+
+    public synchronized boolean hasConfigFavorites(String mod)
+    {
+        this.load();
+        return this.configSources.contains(mod);
+    }
+
+    synchronized int revision()
+    {
+        this.load();
+        return this.revision;
     }
 
     /** Commit to disk before changing UI-visible membership. */
@@ -79,6 +93,8 @@ public final class MasaFavoritesStore
             }
             this.favorites.clear();
             this.favorites.addAll(next);
+            this.indexConfigSources();
+            this.revision++;
             return true;
         }
         catch (IOException error)
@@ -113,12 +129,24 @@ public final class MasaFavoritesStore
                 parsed.add(entry.getAsString());
             }
             this.favorites.addAll(parsed);
+            this.indexConfigSources();
         }
         catch (IOException | RuntimeException error)
         {
             // Keep the original file intact; a failed read must never become a destructive empty save.
             this.writable = false;
             XaeroWorldBinding.LOGGER.error("Unable to read Masa favorites; preserving {}", this.file, error);
+        }
+    }
+
+    private void indexConfigSources()
+    {
+        this.configSources.clear();
+        for (String key : this.favorites)
+        {
+            int separator = key.indexOf(':');
+            if (separator > 0 && !key.startsWith("screen:"))
+                this.configSources.add(key.substring(0, separator));
         }
     }
 }

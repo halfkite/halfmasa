@@ -3,6 +3,8 @@
 
 //$$ import java.util.HashSet;
 //$$ import java.util.Set;
+//$$ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//$$ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 //$$ import net.minecraft.client.Minecraft;
 //$$ import net.minecraft.client.gui.GuiGraphics;
@@ -17,25 +19,32 @@
 
 //$$ import io.github.halfmasa.xaerobinding.feature.ItemManagerHistoryOverlay;
 //$$ import mezz.jei.api.gui.handlers.IGuiProperties;
+//$$ import mezz.jei.common.util.ImmutablePoint2i;
 //$$ import mezz.jei.common.util.ImmutableRect2i;
+//$$ import mezz.jei.gui.overlay.IngredientGridWithNavigation;
 
 //$$ @Pseudo
 //$$ @Mixin(targets = "mezz.jei.gui.overlay.bookmarks.BookmarkOverlay", remap = false)
 //$$ public abstract class JeiItemHistoryBookmarkMixin
 //$$ {
     //$$ @Dynamic
-    //$$ @ModifyArg(
+    //$$ @WrapOperation(
             //$$ method = "updateBounds",
             //$$ at = @At(
                     //$$ value = "INVOKE",
                     //$$ target = "Lmezz/jei/gui/overlay/IngredientGridWithNavigation;updateBounds(Lmezz/jei/common/util/ImmutableRect2i;Ljava/util/Set;Lmezz/jei/common/util/ImmutablePoint2i;)V"),
-            //$$ index = 1,
             //$$ require = 0,
             //$$ remap = false)
-    //$$ private Set<ImmutableRect2i> halfmasa_excludeHistoryFromJeiBookmarks(
-            //$$ Set<ImmutableRect2i> exclusions)
+    //$$ private void halfmasa_layoutJeiBookmarks(IngredientGridWithNavigation grid, ImmutableRect2i bounds,
+            //$$ Set<ImmutableRect2i> exclusions, ImmutablePoint2i anchor, Operation<Void> updateBounds)
     //$$ {
-        //$$ return halfmasa_addHistoryExclusion(exclusions);
+        //$$ Set<ImmutableRect2i> combined = halfmasa_addHistoryExclusion(exclusions);
+        //$$ updateBounds.call(grid, bounds, combined, anchor);
+        //$$ if (combined != exclusions && (!grid.hasRoom() || grid.size() == 0))
+        //$$ {
+            //$$ ItemManagerHistoryOverlay.hideJeiLayout();
+            //$$ updateBounds.call(grid, bounds, exclusions, anchor);
+        //$$ }
     //$$ }
 
     //$$ @Dynamic
@@ -82,8 +91,7 @@
             //$$ return exclusions;
         //$$ }
         //$$ Set<ImmutableRect2i> combined = new HashSet<>(exclusions);
-        //$$ combined.add(new ImmutableRect2i(area[0], area[1], area[2], area[3]));
-        //$$ return combined;
+        //$$ return combined.add(new ImmutableRect2i(area[0], area[1], area[2], area[3])) ? combined : exclusions;
     //$$ }
 //$$ }
 //#endif

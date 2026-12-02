@@ -53,17 +53,54 @@ public class InvisibleSmoke implements ClientModInitializer {
  public static void frame(Minecraft mc){if(instance!=null)instance.tick(mc);}
  public static void particle(ParticleOptions option,double x,double y,double z){if(probe&&option instanceof BlockParticleOption block&&block.getType()==ParticleTypes.BLOCK_MARKER)marks.add(new Mark(block.getState(),x,y,z));}
  private static Field field(Class<?> type,String name)throws Exception{for(Class<?> c=type;c!=null;c=c.getSuperclass())try{var f=c.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}throw new NoSuchFieldException(name);}
- private void defaults(){Configs.INVISIBLE_HOLD_ONLY.resetToDefault();Configs.INVISIBLE_HOLD_KEY.resetToDefault();Configs.INVISIBLE_BLOCKS.resetToDefault();Configs.INVISIBLE_BLOCKS_EXPANDED.resetToDefault();Configs.INVISIBLE_SHOW_BARRIER.resetToDefault();Configs.INVISIBLE_SHOW_LIGHT.resetToDefault();Configs.INVISIBLE_SHOW_STRUCTURE_VOID.resetToDefault();}
+ private void defaults(){Configs.INVISIBLE_HOLD_ONLY.resetToDefault();Configs.INVISIBLE_HOLD_KEY.resetToDefault();Configs.INVISIBLE_BLOCKS.resetToDefault();Configs.INVISIBLE_BLOCKS_EXPANDED.resetToDefault();Configs.INVISIBLE_SHOW_BARRIER.resetToDefault();Configs.INVISIBLE_SHOW_LIGHT.resetToDefault();Configs.INVISIBLE_SHOW_STRUCTURE_VOID.resetToDefault();Configs.INVISIBLE_BYPASS_TWEAKEROO_PARTICLES.resetToDefault();}
  private void configs(){
   defaults();var children=List.of(Configs.INVISIBLE_SHOW_BARRIER,Configs.INVISIBLE_SHOW_LIGHT,Configs.INVISIBLE_SHOW_STRUCTURE_VOID);
   check(!Configs.INVISIBLE_BLOCKS.getBooleanValue()&&Configs.INVISIBLE_BLOCKS.getKeybind().getStringValue().isEmpty()&&children.stream().allMatch(c->c.getBooleanValue()),"one disabled unbound master, three enabled children");
   check(Configs.HOTKEYS.contains(Configs.INVISIBLE_BLOCKS)&&Configs.getExpansionChildren(Configs.INVISIBLE_BLOCKS).containsAll(children)&&Configs.HOTKEYS.containsAll(children),"master and type child hotkeys registered with folding");
   check(children.stream().allMatch(c->Configs.getExpansionParent(c)==Configs.INVISIBLE_BLOCKS)&&Configs.getExpansionConfig(Configs.INVISIBLE_BLOCKS)==Configs.INVISIBLE_BLOCKS_EXPANDED,"folding relationships registered");
-  Configs.CUSTOM_CONFIG_GROUPS.setBooleanValue(false);check(children.stream().noneMatch(c->Configs.getClientView().contains(c)||Configs.getAllView().contains(c)),"collapsed children hidden in both views");
-  Configs.INVISIBLE_BLOCKS_EXPANDED.setBooleanValue(true);check(children.stream().allMatch(c->Configs.getClientView().contains(c)&&Configs.getAllView().contains(c)),"expanded children visible in both views");
+  var bypass=Configs.INVISIBLE_BYPASS_TWEAKEROO_PARTICLES;
+  check(!bypass.getBooleanValue()&&Configs.HOTKEYS.contains(bypass)&&Configs.getExpansionParent(bypass)==Configs.INVISIBLE_BLOCKS,"Tweakeroo particle exception is a disabled-by-default child");
+  if(Boolean.getBoolean("invisible.checkGroupMigration")){
+   var store=io.github.halfmasa.xaerobinding.feature.CustomConfigGroupStore.getInstance();
+   var templates=io.github.halfmasa.xaerobinding.gui.HalfMasaConfigExpansionProvider.getBuiltInGroupTemplates();
+   store.ensureDefaults("halfmasa",templates);store.ensureDefaults("halfmasa",templates);
+   var group=store.getGroups().stream().filter(g->g.id.equals("builtin_halfmasa_invisibleBlocks")).findFirst().orElseThrow();
+   check(group.children.equals(List.of("halfmasa::invisibleShowBarrier","halfmasa::"+bypass.getName())),
+     "existing built-in marker group adds the new child once and preserves its previous membership");
+  }
+  var foldable=java.util.stream.Stream.concat(children.stream(),java.util.stream.Stream.of(bypass)).toList();
+  Configs.CUSTOM_CONFIG_GROUPS.setBooleanValue(false);check(foldable.stream().noneMatch(c->Configs.getClientView().contains(c)||Configs.getAllView().contains(c)),"collapsed children hidden in both views");
+  Configs.INVISIBLE_BLOCKS_EXPANDED.setBooleanValue(true);check(foldable.stream().allMatch(c->Configs.getClientView().contains(c)&&Configs.getAllView().contains(c)),"expanded children visible in both views");
   var callback=((KeybindMulti)Configs.INVISIBLE_BLOCKS.getKeybind()).getCallback();check(callback.onKeyAction(KeyAction.PRESS,Configs.INVISIBLE_BLOCKS.getKeybind())&&Configs.INVISIBLE_BLOCKS.getBooleanValue(),"native master hotkey toggles feature");
-  Configs.INVISIBLE_SHOW_BARRIER.setBooleanValue(false);Configs.INVISIBLE_SHOW_LIGHT.setBooleanValue(false);Configs.INVISIBLE_BLOCKS.getKeybind().setValueFromString("F8");new Configs().save();defaults();new Configs().load();
-  check(Configs.INVISIBLE_BLOCKS.getBooleanValue()&&Configs.INVISIBLE_BLOCKS_EXPANDED.getBooleanValue()&&!Configs.INVISIBLE_SHOW_BARRIER.getBooleanValue()&&!Configs.INVISIBLE_SHOW_LIGHT.getBooleanValue()&&Configs.INVISIBLE_SHOW_STRUCTURE_VOID.getBooleanValue()&&Configs.INVISIBLE_BLOCKS.getKeybind().getStringValue().equals("F8"),"all configuration values and binding persist");defaults();
+  Configs.INVISIBLE_SHOW_BARRIER.setBooleanValue(false);Configs.INVISIBLE_SHOW_LIGHT.setBooleanValue(false);bypass.setBooleanValue(true);Configs.INVISIBLE_BLOCKS.getKeybind().setValueFromString("F8");new Configs().save();defaults();new Configs().load();
+  check(Configs.INVISIBLE_BLOCKS.getBooleanValue()&&Configs.INVISIBLE_BLOCKS_EXPANDED.getBooleanValue()&&!Configs.INVISIBLE_SHOW_BARRIER.getBooleanValue()&&!Configs.INVISIBLE_SHOW_LIGHT.getBooleanValue()&&Configs.INVISIBLE_SHOW_STRUCTURE_VOID.getBooleanValue()&&bypass.getBooleanValue()&&Configs.INVISIBLE_BLOCKS.getKeybind().getStringValue().equals("F8"),"all configuration values and binding persist");defaults();
+ }
+ private void tweakerooParticles(Minecraft mc)throws Exception{
+  if(!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("tweakeroo"))return;
+  var disable=(fi.dy.masa.malilib.config.options.ConfigBoolean)Class.forName("fi.dy.masa.tweakeroo.config.Configs$Disable").getField("DISABLE_PARTICLES").get(null);
+  var pending=(Queue<?>)field(ParticleEngine.class,"particlesToAdd").get(mc.particleEngine);
+  boolean originalDisable=disable.getBooleanValue();
+  var bypass=Configs.INVISIBLE_BYPASS_TWEAKEROO_PARTICLES;
+  try{
+   defaults();Configs.INVISIBLE_BLOCKS.setBooleanValue(true);disable.setBooleanValue(true);
+   int start=pending.size();sample(mc,0,null,1);
+   check(pending.size()==start,"Tweakeroo blocks the marker with the exception disabled");
+   bypass.setBooleanValue(true);
+   for(int i=0;i<states.size();i++)sample(mc,i,null,1);
+   check(pending.size()==start+states.size()&&pending.stream().skip(start).allMatch(p->p instanceof BlockMarker),"Tweakeroo admits all three selected marker types with the exception enabled");
+   sample(mc,0,Blocks.BARRIER,1);
+   check(pending.size()==start+states.size()+1,"creative held barrier still queues exactly one marker");
+   var pos=positions.getFirst();
+   mc.particleEngine.createParticle(ParticleTypes.FLAME,pos.getX(),pos.getY(),pos.getZ(),0,0,0);
+   check(pending.size()==start+states.size()+1&&disable.getBooleanValue(),"ordinary particles remain suppressed and Tweakeroo's setting stays enabled");
+   Configs.INVISIBLE_SHOW_BARRIER.setBooleanValue(false);sample(mc,0,Blocks.BARRIER,1);
+   check(pending.size()==start+states.size()+1,"disabled types cannot bypass the filter");
+   Configs.INVISIBLE_SHOW_BARRIER.setBooleanValue(true);Configs.INVISIBLE_HOLD_ONLY.setBooleanValue(true);sample(mc,0,Blocks.BARRIER,1);
+   check(pending.size()==start+states.size()+1,"hold-only mode still requires its display key");
+   Configs.INVISIBLE_HOLD_ONLY.setBooleanValue(false);Configs.INVISIBLE_BLOCKS.setBooleanValue(false);sample(mc,0,Blocks.BARRIER,1);
+   check(pending.size()==start+states.size()+1,"master switch disables the exception");
+  }finally{disable.setBooleanValue(originalDisable);defaults();}
  }
  private Block target(Minecraft mc)throws Exception{var method=mc.level.getClass().getDeclaredMethod("getMarkerParticleTarget");method.setAccessible(true);return (Block)method.invoke(mc.level);}
  private void sample(Minecraft mc,int index,Block target,int expected){
@@ -84,6 +121,11 @@ public class InvisibleSmoke implements ClientModInitializer {
   }
  }
  private void next(Minecraft mc,int stage){this.stage=stage;since=mc.level.getGameTime();System.out.println("INVISIBLE_STAGE "+stage);}
+ private void showMarkers(Minecraft mc){
+  Configs.INVISIBLE_BLOCKS.setBooleanValue(true);mc.player.setYRot(0);mc.player.setXRot(0);mc.particleEngine.clearParticles();
+  for(int repeat=0;repeat<12;repeat++)for(int i=0;i<5;i++)sample(mc,i,null,1);
+  next(mc,8);
+ }
  private void held(Minecraft mc,Item item,GameType mode){ready=false;mc.player.getInventory().setSelectedSlot(0);mc.getSingleplayerServer().execute(()->{var p=mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();p.setGameMode(mode);p.getInventory().setItem(0,item==Items.AIR?ItemStack.EMPTY:new ItemStack(item));p.getInventory().setSelectedSlot(0);p.inventoryMenu.broadcastChanges();ready=true;});}
  private boolean heldReady(Minecraft mc,Item item,GameType mode){return ready&&mc.gameMode.getPlayerMode()==mode&&(item==Items.AIR?mc.player.getMainHandItem().isEmpty():mc.player.getMainHandItem().is(item));}
  private void tweakerMore(boolean enabled)throws Exception{var option=Class.forName("me.fallenbreath.tweakermore.config.TweakerMoreConfigs").getField("BARRIER_PARTICLE_ALWAYS_VISIBLE").get(null);option.getClass().getMethod("setBooleanValue",boolean.class).invoke(option,enabled);}
@@ -162,6 +204,7 @@ public class InvisibleSmoke implements ClientModInitializer {
   switch(stage){
    case 2->{if(!ready||java.util.stream.IntStream.range(0,5).anyMatch(i->!mc.level.getBlockState(positions.get(i)).equals(states.get(i))))return;
     check(mc.gameMode.getPlayerMode()==GameType.SURVIVAL&&target(mc)==null,"vanilla survival has no held-item marker target");
+    tweakerooParticles(mc);
     for(int i=0;i<5;i++)sample(mc,i,target(mc),0);
     Configs.INVISIBLE_BLOCKS.setBooleanValue(true);for(int i=0;i<5;i++)sample(mc,i,target(mc),1);
     Configs.INVISIBLE_SHOW_BARRIER.setBooleanValue(false);Configs.INVISIBLE_SHOW_LIGHT.setBooleanValue(false);Configs.INVISIBLE_SHOW_STRUCTURE_VOID.setBooleanValue(false);for(int i=0;i<5;i++)sample(mc,i,target(mc),0);
@@ -185,13 +228,15 @@ public class InvisibleSmoke implements ClientModInitializer {
     defaults();Configs.INVISIBLE_BLOCKS.setBooleanValue(true);for(int i=0;i<5;i++)sample(mc,i,target(mc),1);
     Configs.INVISIBLE_BLOCKS.setBooleanValue(false);sample(mc,0,target(mc),1);sample(mc,1,target(mc),0);sample(mc,4,target(mc),0);
     tweakerMore(false);held(mc,Items.AIR,GameType.SURVIVAL);next(mc,7);}
-   case 7->{if(!heldReady(mc,Items.AIR,GameType.SURVIVAL))return;defaults();extras(mc);ready=false;leverPos=mc.player.blockPosition().offset(0,0,2);
+   case 7->{if(!heldReady(mc,Items.AIR,GameType.SURVIVAL))return;defaults();
+    if(Boolean.getBoolean("invisible.markersOnly")){showMarkers(mc);return;}
+    extras(mc);ready=false;leverPos=mc.player.blockPosition().offset(0,0,2);
     mc.getSingleplayerServer().execute(()->{var p=mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();var cow=net.minecraft.world.entity.EntityTypes.COW.create(p.level(),net.minecraft.world.entity.EntitySpawnReason.COMMAND);cow.setPos(p.getX()+2,p.getY(),p.getZ());cow.setNoAi(true);cow.setHealth(20);p.level().addFreshEntity(cow);attackTarget=cow.getUUID();p.getInventory().setItem(0,new ItemStack(Items.IRON_SWORD));p.inventoryMenu.broadcastChanges();p.level().setBlock(leverPos.below(),Blocks.STONE.defaultBlockState(),3);p.level().setBlock(leverPos,Blocks.LEVER.defaultBlockState().setValue(net.minecraft.world.level.block.LeverBlock.FACE,net.minecraft.world.level.block.state.properties.AttachFace.FLOOR),3);ready=true;});next(mc,14);}
    case 14->{if(!ready)return;net.minecraft.world.entity.LivingEntity target=null;for(var e:mc.level.entitiesForRendering())if(e.getUUID().equals(attackTarget))target=(net.minecraft.world.entity.LivingEntity)e;if(target==null||!mc.player.getMainHandItem().is(Items.IRON_SWORD)||mc.player.getAttackStrengthScale(0)<.95F)return;
     Configs.REMOVE_COOLDOWN_ANIMATIONS.setBooleanValue(true);finishSwing(mc);mc.hitResult=new net.minecraft.world.phys.EntityHitResult(target);field(Minecraft.class,"missTime").setInt(mc,0);var attack=Minecraft.class.getDeclaredMethod("startAttack");attack.setAccessible(true);attack.invoke(mc);check(mc.player.isSwinging(),"actual entity attack retains native swing");renderProgress(mc,net.minecraft.world.InteractionHand.MAIN_HAND);check(observedSwing==0,"actual entity attack visually hidden");serverChecked=false;next(mc,15);}
    case 15->{if(mc.level.getGameTime()-since<8)return;if(!serverChecked){mc.getSingleplayerServer().execute(()->{var level=mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst().level();var e=(net.minecraft.world.entity.LivingEntity)level.getEntity(attackTarget);serverHealth=e.getHealth();serverChecked=true;});return;}check(serverHealth<20,"actual server-confirmed attack damage retained: "+serverHealth);
     if(!mc.level.getBlockState(leverPos).is(Blocks.LEVER))return;finishSwing(mc);mc.hitResult=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(leverPos),Direction.UP,leverPos,false);var use=Minecraft.class.getDeclaredMethod("startUseItem");use.setAccessible(true);use.invoke(mc);check(mc.player.isSwinging(),"actual lever interaction retains native swing");renderProgress(mc,net.minecraft.world.InteractionHand.MAIN_HAND);check(observedSwing==0,"actual interaction source visually hidden");next(mc,16);}
-   case 16->{if(!mc.level.getBlockState(leverPos).getValue(net.minecraft.world.level.block.LeverBlock.POWERED))return;check(true,"server-confirmed lever interaction retained");Configs.REMOVE_COOLDOWN_ANIMATIONS.resetToDefault();Configs.REMOVE_EQUIP_ANIMATION.resetToDefault();Configs.INVISIBLE_BLOCKS.setBooleanValue(true);mc.player.setYRot(0);mc.player.setXRot(0);mc.particleEngine.clearParticles();for(int repeat=0;repeat<12;repeat++)for(int i=0;i<5;i++)sample(mc,i,null,1);next(mc,8);}
+   case 16->{if(!mc.level.getBlockState(leverPos).getValue(net.minecraft.world.level.block.LeverBlock.POWERED))return;check(true,"server-confirmed lever interaction retained");Configs.REMOVE_COOLDOWN_ANIMATIONS.resetToDefault();Configs.REMOVE_EQUIP_ANIMATION.resetToDefault();showMarkers(mc);}
    case 8->{if(mc.level.getGameTime()-since<15)return;net.minecraft.client.Screenshot.grab(mc,false);Configs.INVISIBLE_BLOCKS.setBooleanValue(false);ready=false;mc.getSingleplayerServer().execute(()->{var p=mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();for(var pos:positions)p.level().setBlock(pos,Blocks.AIR.defaultBlockState(),3);ready=true;});next(mc,9);}
    case 9->{if(!ready||positions.stream().anyMatch(p->!mc.level.getBlockState(p).isAir()))return;marks.clear();probe=true;try{for(var p:positions)mc.level.doAnimateTick(p.getX(),p.getY(),p.getZ(),1,RandomSource.create(123),null,new BlockPos.MutableBlockPos());}finally{probe=false;}check(marks.isEmpty(),"removed blocks emit no markers");next(mc,10);}
    case 10->{if(mc.level.getGameTime()-since<85)return;net.minecraft.client.Screenshot.grab(mc,false);Configs.INVISIBLE_BLOCKS_EXPANDED.setBooleanValue(true);ConfigScrollMemory.saveSelectedTab("ALL");GuiBase.openGui(new HalfMasaConfigScreen());
