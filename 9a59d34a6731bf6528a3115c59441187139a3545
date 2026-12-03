@@ -14,6 +14,13 @@
       "github_asset_id": 825069781,
       "jar_name": "halfmasa-1.8.2-mc1.21.2-1.21.3.jar",
       "sha256": "1ec875345c23b4bffd0d62b0a69fcb9a5cf31f48c739e268321ffee2c1df90f3"
+    },
+    {
+      "build_project": "1.21.4",
+      "curseforge_file_id": "9981576",
+      "github_asset_id": 825069822,
+      "jar_name": "halfmasa-1.8.2-mc1.21.4.jar",
+      "sha256": "a544d94bfee5c58767eb7030f83111ce571d1419c24f6640062b2c8bf1ee0161"
     }
   ],
   "release_commit": "9a59d34a6731bf6528a3115c59441187139a3545",
