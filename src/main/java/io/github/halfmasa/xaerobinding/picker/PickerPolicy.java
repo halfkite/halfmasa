@@ -35,6 +35,11 @@ public final class PickerPolicy {
             if(Set.of("entitytypeattackrestrictionblacklist","entitytypeattackrestrictionwhitelist").contains(n)) return Set.of(ENTITY);
             if(Set.of("fastplacementitemblacklist","fastplacementitemwhitelist","fastrightclickblacklist","fastrightclickwhitelist","handrestockblacklist","handrestockwhitelist","unstackingitems").contains(n)) return Set.of(ITEM);
         }
+        if (modId.equals("litematica-printer") && Set.of(
+                "breakblacklist", "breakwhitelist", "excavateblacklist", "excavatewhitelist",
+                "fillblocklist", "fluidreplaceblocklist", "bedrockwhitelist").contains(n)) {
+            return Set.of(BLOCK);
+        }
         return Set.of();
     }
     public static Map<String,String> registryCandidates(Collection<String> values) {

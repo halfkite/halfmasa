@@ -55,7 +55,7 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
         if (mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1).startsWith("JadeBarrel"))
         {
             //#if MC >= 1.21.1
-            return FabricLoader.getInstance().isModLoaded("jade");
+            return JadeBarrelCompatibility.SUPPORTED;
             //#else
             //$$ return false;
             //#endif
@@ -222,14 +222,14 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
 
     private static boolean hasPrinterCoordinator()
     {
-        return hasPrinterMethod("me/aleksilassila/litematica/printer/integration/inventory/MaterialRequestCoordinator",
+        return hasMethod("me/aleksilassila/litematica/printer/integration/inventory/MaterialRequestCoordinator",
                 "request", "(Ljava/util/List;L" + itemClassName() +
                 ";Lme/aleksilassila/litematica/printer/integration/inventory/MaterialRequest$Source;)Lme/aleksilassila/litematica/printer/integration/inventory/MaterialReservation;");
     }
 
     private static boolean hasPrinterInventoryCheck()
     {
-        return hasPrinterMethod("me/aleksilassila/litematica/printer/utils/InventoryUtils", "playerHasAccessToItems",
+        return hasMethod("me/aleksilassila/litematica/printer/utils/InventoryUtils", "playerHasAccessToItems",
                 "(L" + localPlayerClassName() + ";[L" + itemClassName() + ";)Z");
     }
 
@@ -244,7 +244,7 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
 
     private static boolean hasPrinterZxyInventoryCheck()
     {
-        return hasPrinterMethod("me/aleksilassila/litematica/printer/printer/zxy/inventory/InventoryUtils", "switchToItems",
+        return hasMethod("me/aleksilassila/litematica/printer/printer/zxy/inventory/InventoryUtils", "switchToItems",
                 "(L" + localPlayerClassName() + ";[L" + itemClassName() + ";)Z");
     }
 
@@ -257,16 +257,64 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
         //#endif
     }
 
-    private static boolean hasPrinterMethod(String name, String method, String descriptor)
+    //#if MC >= 1.21.1
+    private static final class JadeBarrelCompatibility
+    {
+        private static final boolean SUPPORTED = FabricLoader.getInstance().isModLoaded("jade") && hasBarrelTargets();
+
+        private static boolean hasBarrelTargets()
+        {
+            //#if MC >= 26.0
+            String compoundTag = "net/minecraft/nbt/CompoundTag";
+            String streamCodec = "net/minecraft/network/codec/StreamCodec";
+            //#else
+            //$$ var mappings = FabricLoader.getInstance().getMappingResolver();
+            //$$ String compoundTag = mappings.mapClassName("intermediary", "net.minecraft.class_2487").replace('.', '/');
+            //$$ String streamCodec = mappings.mapClassName("intermediary", "net.minecraft.class_9139").replace('.', '/');
+            //#endif
+            return hasMethod("snownee/jade/impl/BlockAccessorClientHandler", "requestData",
+                            "(Lsnownee/jade/api/BlockAccessor;Ljava/util/List;)V")
+                    && hasReplyTargets("(L" + compoundTag + ";)V")
+                    && hasMethod("snownee/jade/addon/universal/ItemStorageProvider$Extension", "getClientGroups",
+                            "(Lsnownee/jade/api/Accessor;Ljava/util/List;)Ljava/util/List;")
+                    && hasStorageCodec("L" + streamCodec + ";");
+        }
+
+        private static boolean hasReplyTargets(String descriptor)
+        {
+            //#if MC >= 1.21.10
+            String tickHandler = "snownee/jade/overlay/WailaTickHandler";
+            return hasMethod(tickHandler, "setData", descriptor) && hasMethod(tickHandler, "tickClient", "()V");
+            //#else
+            //$$ return hasMethod("snownee/jade/impl/ObjectDataCenter", "setServerData", descriptor);
+            //#endif
+        }
+
+        private static boolean hasStorageCodec(String descriptor)
+        {
+            ClassNode node = readClass("snownee/jade/addon/universal/ItemStorageProvider");
+            return node != null && node.fields.stream().anyMatch(field -> field.name.equals("STREAM_CODEC")
+                    && field.desc.equals(descriptor) && (field.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0);
+        }
+    }
+    //#endif
+
+    private static boolean hasMethod(String name, String method, String descriptor)
+    {
+        ClassNode node = readClass(name);
+        return node != null && node.methods.stream().anyMatch(entry -> entry.name.equals(method) && entry.desc.equals(descriptor));
+    }
+
+    private static ClassNode readClass(String name)
     {
         try (var stream = XaeroMixinPlugin.class.getClassLoader().getResourceAsStream(name + ".class"))
         {
-            if (stream == null) return false;
+            if (stream == null) return null;
             ClassNode node = new ClassNode();
             new ClassReader(stream).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            return node.methods.stream().anyMatch(entry -> entry.name.equals(method) && entry.desc.equals(descriptor));
+            return node;
         }
-        catch (java.io.IOException | RuntimeException e) { return false; }
+        catch (java.io.IOException | RuntimeException e) { return null; }
     }
 
     @Override public void onLoad(String mixinPackage) {}
