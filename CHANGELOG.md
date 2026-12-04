@@ -1,9 +1,11 @@
 # 更新日志
 
-## 未发布
+## 1.8.3 · 2026-12-04
 
 - 修复 HalfMasa 与旧版 Jade 同装时的启动崩溃。大木桶预览会在加载前检查 Jade 的接口，接口齐全时启用扩展。Minecraft 1.21 可继续使用 Jade 15.1.5 的原生提示。
 - 「更好的条目选择器」支持 Litematica Printer Hana 的七个方块名单，包括破坏和挖掘的黑白名单、填充方块、排流体替换方块，以及破基岩白名单。铺盖名单继续使用文本编辑，可填写 `#minecraft:slabs` 等标签。
+
+[GitHub 双语更新日志 / Bilingual release notes](docs/release_1.8.3.md)
 
 ## 1.8.2 · 2026-12-02
 
