@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import com.google.common.collect.ImmutableList;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import fi.dy.masa.malilib.config.ConfigUtils;
 import fi.dy.masa.malilib.config.IConfigBase;
@@ -43,9 +44,9 @@ public final class Configs implements IConfigHandler
     private static final String CONFIG_DIRECTORY_NAME = "halfmasa";
     private static final String CONFIG_FILE_NAME = "halfmasa.json";
     //#if MC >= 1.21.1
-    private static final int CONFIG_VERSION = 58;
+    private static final int CONFIG_VERSION = 59;
     //#elseif MC >= 1.21.1
-    //$$ private static final int CONFIG_VERSION = 57;
+    //$$ private static final int CONFIG_VERSION = 58;
     //#else
     //$$ private static final int CONFIG_VERSION = 54;
     //#endif
@@ -112,6 +113,31 @@ public final class Configs implements IConfigHandler
             WAYPOINT_SHARING_EXPANDED);
 
     private static final String CREATIVE_KEY = "halfmasa.config.creative";
+
+    //#if MC >= 1.21.1
+    public static final ConfigBooleanHotkeyed CREATIVE_SCROLL_SPEED = new ConfigBooleanHotkeyed(
+            "creativeScrollSpeed", false, "").apply(CREATIVE_KEY);
+    private static final ConfigBoolean CREATIVE_SCROLL_SPEED_EXPANDED = new ConfigBoolean(
+            "creativeScrollSpeedExpanded", false).apply(CREATIVE_KEY);
+    public static final ConfigBoolean CREATIVE_SCROLL_SPEED_REQUIRE_MODIFIER = new ConfigBoolean(
+            "creativeScrollSpeedRequireModifier", true).apply(CREATIVE_KEY);
+    public static final ConfigHotkey CREATIVE_SCROLL_SPEED_MODIFIER = new ConfigHotkey(
+            "creativeScrollSpeedModifier", "LEFT_CONTROL", KeybindSettings.MODIFIER_INGAME).apply(CREATIVE_KEY);
+    public static final ConfigDouble CREATIVE_SCROLL_SPEED_MIN = new ConfigDouble(
+            "creativeScrollSpeedMin", 0.1D, 0.05D, 1.0D, true).apply(CREATIVE_KEY);
+    public static final ConfigDouble CREATIVE_SCROLL_SPEED_MAX = new ConfigDouble(
+            "creativeScrollSpeedMax", 4.0D, 1.0D, 20.0D, true).apply(CREATIVE_KEY);
+    public static final ConfigDouble CREATIVE_SCROLL_SPEED_STEP = new ConfigDouble(
+            "creativeScrollSpeedStep", 0.1D, 0.01D, 2.0D, true).apply(CREATIVE_KEY);
+    public static final ConfigBoolean CREATIVE_SCROLL_SPEED_MESSAGE = new ConfigBoolean(
+            "creativeScrollSpeedMessage", true).apply(CREATIVE_KEY);
+    public static final ActionHotkey CREATIVE_SCROLL_SPEED_RESET = new ActionHotkey(
+            "creativeScrollSpeedReset", "").applyTranslationKey(CREATIVE_KEY);
+    private static final List<IConfigBase> CREATIVE_SCROLL_SPEED_CHILDREN = List.of(
+            CREATIVE_SCROLL_SPEED_REQUIRE_MODIFIER, CREATIVE_SCROLL_SPEED_MODIFIER,
+            CREATIVE_SCROLL_SPEED_MIN, CREATIVE_SCROLL_SPEED_MAX, CREATIVE_SCROLL_SPEED_STEP,
+            CREATIVE_SCROLL_SPEED_MESSAGE, CREATIVE_SCROLL_SPEED_RESET);
+    //#endif
     //#if MC >= 1.21.1
     public static final ConfigBooleanHotkeyed CREATIVE_SURVIVAL_REACH = new ConfigBooleanHotkeyed(
             "creativeSurvivalReach", false, "").apply(CREATIVE_KEY);
@@ -142,6 +168,12 @@ public final class Configs implements IConfigHandler
             ITEM_SEARCH_HISTORY_ROWS,
             ITEM_SEARCH_HISTORY_DURING_SEARCH);
     public static final List<IConfigBase> CREATIVE = List.of(
+    //#if MC >= 1.21.1
+            CREATIVE_SCROLL_SPEED, CREATIVE_SCROLL_SPEED_EXPANDED,
+            CREATIVE_SCROLL_SPEED_REQUIRE_MODIFIER, CREATIVE_SCROLL_SPEED_MODIFIER,
+            CREATIVE_SCROLL_SPEED_MIN, CREATIVE_SCROLL_SPEED_MAX, CREATIVE_SCROLL_SPEED_STEP,
+            CREATIVE_SCROLL_SPEED_MESSAGE, CREATIVE_SCROLL_SPEED_RESET,
+    //#endif
             //#if MC >= 1.21.1
             CREATIVE_SURVIVAL_REACH,
             //#endif
@@ -977,6 +1009,26 @@ public final class Configs implements IConfigHandler
 
     private static final String CLIENT_KEY = "halfmasa.config.client";
     //#if MC >= 1.21.1
+    public static final ConfigBooleanHotkeyed TREASURE_MAP_COORDINATES = new ConfigBooleanHotkeyed("treasureMapCoordinates", false, "").apply(CLIENT_KEY);
+    public static final ConfigBoolean TREASURE_MAP_EXPANDED = new ConfigBoolean("treasureMapExpanded", false).apply(CLIENT_KEY);
+    public static final ConfigBoolean TREASURE_MAP_TOOLTIP = new ConfigBoolean("treasureMapTooltip", true).apply(CLIENT_KEY);
+    public static final ConfigBoolean TREASURE_MAP_AVOID_MINIHUD = new ConfigBoolean(
+            "treasureMapAvoidMinihud", true).apply(CLIENT_KEY);
+    public static final ConfigBoolean TREASURE_MAP_HUD = new ConfigBoolean("treasureMapHud", true).apply(CLIENT_KEY);
+    public static final ConfigBoolean TREASURE_MAP_DISTANCE = new ConfigBoolean("treasureMapDistance", true).apply(CLIENT_KEY);
+    public static final ConfigBoolean TREASURE_MAP_DIRECTION = new ConfigBoolean("treasureMapDirection", false).apply(CLIENT_KEY);
+    public static final ConfigBoolean TREASURE_MAP_ACCURACY = new ConfigBoolean("treasureMapAccuracy", true).apply(CLIENT_KEY);
+    public static final ConfigBoolean TREASURE_MAP_EXPLORER = new ConfigBoolean("treasureMapExplorer", true).apply(CLIENT_KEY);
+    public static final ConfigStringList TREASURE_MAP_CUSTOM_TYPES = new ConfigStringList("treasureMapCustomTypes", ImmutableList.of()).apply(CLIENT_KEY);
+    public static final ConfigInteger TREASURE_MAP_HUD_X = new ConfigInteger("treasureMapHudX", 5, 0, 4096, true).apply(CLIENT_KEY);
+    public static final ConfigInteger TREASURE_MAP_HUD_Y = new ConfigInteger("treasureMapHudY", 5, 0, 4096, true).apply(CLIENT_KEY);
+    public static final ConfigDouble TREASURE_MAP_HUD_SCALE = new ConfigDouble("treasureMapHudScale", 1.0D, 0.5D, 3.0D, true).apply(CLIENT_KEY);
+    public static final ConfigInteger TREASURE_MAP_HUD_COLOR = new ConfigInteger("treasureMapHudColor", 16777215, 0, 16777215, false).apply(CLIENT_KEY);
+    public static final ActionHotkey TREASURE_MAP_COPY = new ActionHotkey("treasureMapCopy", "").applyTranslationKey(CLIENT_KEY);
+    private static final List<IConfigBase> TREASURE_MAP_CHILDREN = List.of(TREASURE_MAP_TOOLTIP, TREASURE_MAP_HUD, TREASURE_MAP_AVOID_MINIHUD, TREASURE_MAP_DISTANCE, TREASURE_MAP_DIRECTION, TREASURE_MAP_ACCURACY, TREASURE_MAP_EXPLORER, TREASURE_MAP_CUSTOM_TYPES, TREASURE_MAP_HUD_X, TREASURE_MAP_HUD_Y, TREASURE_MAP_HUD_SCALE, TREASURE_MAP_HUD_COLOR, TREASURE_MAP_COPY);
+    //#endif
+
+    //#if MC >= 1.21.1
     public static final ConfigBooleanHotkeyed CONTAINER_COMPARATOR_OUTPUT = new ConfigBooleanHotkeyed(
             "containerComparatorOutput", false, "").apply(CLIENT_KEY);
     private static final ConfigBoolean CONTAINER_COMPARATOR_EXPANDED = new ConfigBoolean(
@@ -1206,8 +1258,50 @@ public final class Configs implements IConfigHandler
     public static final ConfigBoolean SPECTATOR_CROSSHAIR = new ConfigBoolean(
             "spectatorCrosshair", false).apply(CLIENT_KEY);
 
+    //#if MC >= 1.21.1
+    public static final ConfigBoolean AUTO_LOGGER_SUBSCRIPTION = new ConfigBoolean("autoLoggerSubscription", false).apply(CLIENT_KEY);
+    public static final ConfigBoolean LOGGER_EXPANDED = new ConfigBoolean("autoLoggerSubscriptionExpanded", false).apply(CLIENT_KEY);
+    public static final ConfigBoolean LOGGER_CLEAR = new ConfigBoolean("loggerClearBeforeSubscribe", false).apply(CLIENT_KEY);
+    public static final ConfigBoolean LOGGER_SINGLEPLAYER = new ConfigBoolean("loggerApplySingleplayer", true).apply(CLIENT_KEY);
+    public static final ConfigBoolean LOGGER_MULTIPLAYER = new ConfigBoolean("loggerApplyMultiplayer", true).apply(CLIENT_KEY);
+    public static final ConfigInteger LOGGER_DELAY = new ConfigInteger("loggerJoinDelay", 40, 0, 600, true).apply(CLIENT_KEY);
+    public static final ConfigInteger LOGGER_INTERVAL = new ConfigInteger("loggerCommandInterval", 5, 1, 200, true).apply(CLIENT_KEY);
+    public static final ConfigStringList LOGGER_LIST = new ConfigStringList("loggerSubscriptionList", ImmutableList.of()).apply(CLIENT_KEY);
+    public static final ConfigBoolean LOGGER_FEEDBACK = new ConfigBoolean("loggerShowFeedback", true).apply(CLIENT_KEY);
+    public static final ActionHotkey LOGGER_APPLY = new ActionHotkey("loggerApplyHotkey", "").applyTranslationKey(CLIENT_KEY);
+    public static final ActionHotkey LOGGER_CLEAR_NOW = new ActionHotkey("loggerClearNow", "").applyTranslationKey(CLIENT_KEY);
+    private static final List<IConfigBase> LOGGER_CHILDREN = List.of(LOGGER_CLEAR, LOGGER_SINGLEPLAYER,
+            LOGGER_MULTIPLAYER, LOGGER_DELAY, LOGGER_INTERVAL, LOGGER_LIST, LOGGER_FEEDBACK, LOGGER_APPLY, LOGGER_CLEAR_NOW);
+    //#endif
+
+    //#if MC >= 1.21.1
+    public static final ConfigBooleanHotkeyed FREE_CROSSHAIR = new ConfigBooleanHotkeyed("freeCrosshair", false, "").apply(CLIENT_KEY);
+    private static final ConfigBoolean FREE_CROSSHAIR_EXPANDED = new ConfigBoolean("freeCrosshairExpanded", false).apply(CLIENT_KEY);
+    public static final ConfigHotkey FREE_CROSSHAIR_HOLD = new ConfigHotkey("freeCrosshairHold", "",
+            KeybindSettings.create(KeybindSettings.Context.INGAME, KeyAction.BOTH, true, true, false, true)).apply(CLIENT_KEY);
+    public static final ConfigBoolean FREE_CROSSHAIR_DISABLE_GUI = new ConfigBoolean("freeCrosshairDisableGui", true).apply(CLIENT_KEY);
+    public static final ConfigDouble FREE_CROSSHAIR_SENSITIVITY = new ConfigDouble("freeCrosshairSensitivity", 1.0, 0.1, 3.0, true).apply(CLIENT_KEY);
+    public static final ConfigDouble FREE_CROSSHAIR_EDGE = new ConfigDouble("freeCrosshairEdge", 0.15, 0.05, 0.35, true).apply(CLIENT_KEY);
+    public static final ConfigInteger FREE_CROSSHAIR_SPEED = new ConfigInteger("freeCrosshairSpeed", 180, 30, 360, true).apply(CLIENT_KEY);
+    public static final ConfigDouble FREE_CROSSHAIR_EXPONENT = new ConfigDouble("freeCrosshairExponent", 2.0, 1.0, 4.0, true).apply(CLIENT_KEY);
+    public static final ConfigBoolean FREE_CROSSHAIR_INVERT_Y = new ConfigBoolean("freeCrosshairInvertY", false).apply(CLIENT_KEY);
+    private static final List<IConfigBase> FREE_CROSSHAIR_CHILDREN = List.of(FREE_CROSSHAIR_HOLD,
+            FREE_CROSSHAIR_DISABLE_GUI, FREE_CROSSHAIR_SENSITIVITY, FREE_CROSSHAIR_EDGE,
+            FREE_CROSSHAIR_SPEED, FREE_CROSSHAIR_EXPONENT, FREE_CROSSHAIR_INVERT_Y);
+    //#endif
+
     public static final List<IConfigBase> CLIENT = Stream.of(
+            //#if MC >= 1.21.1
+            List.<IConfigBase>of(FREE_CROSSHAIR, FREE_CROSSHAIR_EXPANDED), FREE_CROSSHAIR_CHILDREN,
+            //#endif
             List.<IConfigBase>of(SPECTATOR_CROSSHAIR),
+    //#if MC >= 1.21.1
+            List.<IConfigBase>of(AUTO_LOGGER_SUBSCRIPTION, LOGGER_EXPANDED), LOGGER_CHILDREN,
+    //#endif
+    //#if MC >= 1.21.1
+            List.<IConfigBase>of(TREASURE_MAP_COORDINATES, TREASURE_MAP_EXPANDED), TREASURE_MAP_CHILDREN,
+    //#endif
+
             //#if MC >= 1.21.1
             List.<IConfigBase>of(ALL_MODE_HUD, ALL_MODE_HUD_EXPANDED), ALL_MODE_HUD_CHILDREN,
             List.<IConfigBase>of(CONTAINER_COMPARATOR_OUTPUT, CONTAINER_COMPARATOR_EXPANDED), CONTAINER_COMPARATOR_CHILDREN,
@@ -1601,6 +1695,17 @@ public final class Configs implements IConfigHandler
     public static final List<IHotkey> HOTKEYS = Stream.concat(
             Stream.of(
                     //#if MC >= 1.21.1
+                    FREE_CROSSHAIR, FREE_CROSSHAIR_HOLD,
+                    //#endif
+    //#if MC >= 1.21.1
+                    CREATIVE_SCROLL_SPEED, CREATIVE_SCROLL_SPEED_MODIFIER,
+                    CREATIVE_SCROLL_SPEED_RESET,
+    //#endif
+    //#if MC >= 1.21.1
+                    TREASURE_MAP_COORDINATES, TREASURE_MAP_COPY,
+    //#endif
+
+                    //#if MC >= 1.21.1
                     CREATIVE_SURVIVAL_REACH,
                     //#endif
                     //#if MC >= 1.21.1
@@ -1674,6 +1779,9 @@ public final class Configs implements IConfigHandler
                      //#if MC >= 1.21.1
                      AUTO_KELP_CLEARING, AUTO_KELP_DISABLE_ON_GUI, AUTO_KELP_ROOT_ONLY, AUTO_KELP_SELECTION_ONLY, AUTO_KELP_CUSTOM_REACH_ENABLED,
                      //#endif
+    //#if MC >= 1.21.1
+                    LOGGER_APPLY, LOGGER_CLEAR_NOW,
+    //#endif
                     AUTO_EAT, AUTO_EAT_SOURCE_HOTKEY,
                     BETTER_BOSS_BAR, BOSS_BAR_MERGE, BOSS_BAR_SHOW_HEALTH, BOSS_BAR_COMPACT,
                     INVISIBLE_BLOCKS, INVISIBLE_SHOW_BARRIER, INVISIBLE_SHOW_LIGHT, INVISIBLE_SHOW_STRUCTURE_VOID,
@@ -1867,9 +1975,26 @@ public final class Configs implements IConfigHandler
                         DISABLE_PAUSED_ITEM_TRAJECTORY_PREDICTION));
             }
 
+            //#if MC >= 1.21.1
+            if (configVersion < 59 && client != null && client.get("freeCrosshair") instanceof JsonPrimitive enabled
+                    && enabled.isBoolean())
+            {
+                JsonObject combined = new JsonObject();
+                combined.add("enabled", enabled.deepCopy());
+                if (client.has("freeCrosshairToggle")) combined.add("hotkey", client.get("freeCrosshairToggle").deepCopy());
+                client.add("freeCrosshair", combined);
+            }
+            //#endif
             ConfigUtils.readConfigBase(root, "Generic", GENERIC);
             ConfigUtils.readConfigBase(root, "Waypoint", WAYPOINT_PERSISTED);
             ConfigUtils.readConfigBase(root, "Creative", CREATIVE);
+            //#if MC >= 1.21.1
+            if (configVersion < 59 && CREATIVE_SCROLL_SPEED_MODIFIER.getKeybind().getStringValue().equals("LEFT_ALT"))
+            {
+                CREATIVE_SCROLL_SPEED_MODIFIER.getKeybind().setValueFromString("LEFT_CONTROL");
+                CREATIVE_SCROLL_SPEED_REQUIRE_MODIFIER.setBooleanValue(true);
+            }
+            //#endif
             ConfigUtils.readConfigBase(root, "Ported", PORTED);
             ConfigUtils.readConfigBase(root, "Ported", ITEM_MANAGER_RECIPE_HISTORY_CONFIGS);
             ConfigUtils.readConfigBase(root, "Ported", CONFLUX_MAP_CONFIGS); // Preserve settings before moving them to Extensions.
@@ -2256,9 +2381,17 @@ public final class Configs implements IConfigHandler
     public static ConfigBoolean getExpansionConfig(IConfigBase config)
     {
         //#if MC >= 1.21.1
+        if (config == FREE_CROSSHAIR) return FREE_CROSSHAIR_EXPANDED;
+        if (config == AUTO_LOGGER_SUBSCRIPTION) return LOGGER_EXPANDED;
+        //#endif
+        //#if MC >= 1.21.1
         if (config == BETTER_REGISTRY_PICKER) return REGISTRY_PICKER_EXPANDED;
         if (config == ALL_MODE_HUD) return ALL_MODE_HUD_EXPANDED;
         if (config == CONTAINER_COMPARATOR_OUTPUT) return CONTAINER_COMPARATOR_EXPANDED;
+    //#if MC >= 1.21.1
+        if (config == TREASURE_MAP_COORDINATES) return TREASURE_MAP_EXPANDED;
+    //#endif
+
         //#endif
         //#if MC >= 1.21.1
         if (config == FLUID_TRANSPARENCY) return FLUID_TRANSPARENCY_EXPANDED;
@@ -2331,6 +2464,9 @@ public final class Configs implements IConfigHandler
         if (config == ITEM_RENDER_AGGREGATION) return ITEM_RENDER_AGGREGATION_EXPANDED;
         //#endif
         if (config == CONDENSED_CREATIVE) return CONDENSED_CREATIVE_EXPANDED;
+        //#if MC >= 1.21.1
+        if (config == CREATIVE_SCROLL_SPEED) return CREATIVE_SCROLL_SPEED_EXPANDED;
+        //#endif
         if (config == ITEM_SEARCH_HISTORY) return ITEM_SEARCH_HISTORY_EXPANDED;
         if (config == ITEM_MANAGER_RECIPE_HISTORY) return ITEM_MANAGER_RECIPE_HISTORY_EXPANDED;
         if (config == PlantCenteringConfigs.CENTER_PLANT_MODELS) return PlantCenteringConfigs.CENTER_PLANT_MODELS_EXPANDED;
@@ -2341,12 +2477,19 @@ public final class Configs implements IConfigHandler
     {
         return
                 //#if MC >= 1.21.1
+                FREE_CROSSHAIR_CHILDREN.contains(config) || LOGGER_CHILDREN.contains(config) ||
+                //#endif
+                //#if MC >= 1.21.1
                 io.github.halfmasa.xaerobinding.better_multiplayer.BetterMultiplayerConfig.CHILDREN.contains(config) ||
                 //#endif
     //#if MC >= 1.21.1
                 //#if MC >= 1.21.1
                 config == REGISTRY_PICKER_ENTITY_MODELS ||
                 ALL_MODE_HUD_CHILDREN.contains(config) || CONTAINER_COMPARATOR_CHILDREN.contains(config) ||
+    //#if MC >= 1.21.1
+                TREASURE_MAP_CHILDREN.contains(config) ||
+    //#endif
+
                 //#endif
                 //#if MC >= 1.21.1
                 FLUID_TRANSPARENCY_CHILDREN.contains(config) ||
@@ -2403,6 +2546,9 @@ public final class Configs implements IConfigHandler
                 isItemAggregationChild(config) ||
                 //#endif
                 CONDENSED_CREATIVE_CHILDREN.contains(config) ||
+                //#if MC >= 1.21.1
+                CREATIVE_SCROLL_SPEED_CHILDREN.contains(config) ||
+                //#endif
                 ITEM_SEARCH_HISTORY_CHILDREN.contains(config) ||
                 ITEM_MANAGER_RECIPE_HISTORY_CHILDREN.contains(config) ||
                 PLANT_CENTERING_CHILDREN.contains(config);
@@ -2411,9 +2557,17 @@ public final class Configs implements IConfigHandler
     public static IConfigBase getExpansionParent(IConfigBase config)
     {
         //#if MC >= 1.21.1
+        if (FREE_CROSSHAIR_CHILDREN.contains(config)) return FREE_CROSSHAIR;
+        if (LOGGER_CHILDREN.contains(config)) return AUTO_LOGGER_SUBSCRIPTION;
+        //#endif
+        //#if MC >= 1.21.1
         if (config == REGISTRY_PICKER_ENTITY_MODELS) return BETTER_REGISTRY_PICKER;
         if (ALL_MODE_HUD_CHILDREN.contains(config)) return ALL_MODE_HUD;
         if (CONTAINER_COMPARATOR_CHILDREN.contains(config)) return CONTAINER_COMPARATOR_OUTPUT;
+    //#if MC >= 1.21.1
+        if (TREASURE_MAP_CHILDREN.contains(config)) return TREASURE_MAP_COORDINATES;
+    //#endif
+
         //#endif
         //#if MC >= 1.21.1
         if (FLUID_TRANSPARENCY_CHILDREN.contains(config)) return FLUID_TRANSPARENCY;
@@ -2486,6 +2640,9 @@ public final class Configs implements IConfigHandler
         if (isItemAggregationChild(config)) return ITEM_RENDER_AGGREGATION;
         //#endif
         if (CONDENSED_CREATIVE_CHILDREN.contains(config)) return CONDENSED_CREATIVE;
+        //#if MC >= 1.21.1
+        if (CREATIVE_SCROLL_SPEED_CHILDREN.contains(config)) return CREATIVE_SCROLL_SPEED;
+        //#endif
         if (ITEM_SEARCH_HISTORY_CHILDREN.contains(config)) return ITEM_SEARCH_HISTORY;
         if (ITEM_MANAGER_RECIPE_HISTORY_CHILDREN.contains(config)) return ITEM_MANAGER_RECIPE_HISTORY;
         if (PLANT_CENTERING_CHILDREN.contains(config)) return PlantCenteringConfigs.CENTER_PLANT_MODELS;
@@ -2532,10 +2689,22 @@ public final class Configs implements IConfigHandler
                 .filter(config -> config != ALL_MODE_HUD_EXPANDED && config != CONTAINER_COMPARATOR_EXPANDED)
                 .filter(config -> !ALL_MODE_HUD_CHILDREN.contains(config) || ALL_MODE_HUD_EXPANDED.getBooleanValue())
                 .filter(config -> !CONTAINER_COMPARATOR_CHILDREN.contains(config) || CONTAINER_COMPARATOR_EXPANDED.getBooleanValue())
+    //#if MC >= 1.21.1
+                .filter(config -> config != TREASURE_MAP_EXPANDED)
+                .filter(config -> !TREASURE_MAP_CHILDREN.contains(config) || TREASURE_MAP_EXPANDED.getBooleanValue())
+    //#endif
+
                 //#endif
                 //#if MC >= 1.21.1
                 .filter(config -> config != AUTO_KELP_EXPANDED)
                 .filter(config -> !AUTO_KELP_CHILDREN.contains(config) || AUTO_KELP_EXPANDED.getBooleanValue())
+                //#endif
+                //#if MC >= 1.21.1
+                .filter(config -> config != LOGGER_EXPANDED && config != FREE_CROSSHAIR_EXPANDED)
+                .filter(config -> !FREE_CROSSHAIR_CHILDREN.contains(config) || FREE_CROSSHAIR_EXPANDED.getBooleanValue())
+                //#endif
+                //#if MC >= 1.21.1
+                .filter(config -> !LOGGER_CHILDREN.contains(config) || LOGGER_EXPANDED.getBooleanValue())
                 //#endif
                 .filter(config -> config != AUTO_EAT_EXPANDED)
                 //#if MC >= 1.21.1
@@ -2577,6 +2746,9 @@ public final class Configs implements IConfigHandler
                         config != GIVE_FULL_INVENTORY_EXPANDED &&
                         config != WAYPOINT_SHARING_EXPANDED &&
                         config != CONDENSED_CREATIVE_EXPANDED &&
+                        //#if MC >= 1.21.1
+                        config != CREATIVE_SCROLL_SPEED_EXPANDED &&
+                        //#endif
                         config != ITEM_SEARCH_HISTORY_EXPANDED &&
                         config != ITEM_MANAGER_RECIPE_HISTORY_EXPANDED &&
                         config != PlantCenteringConfigs.CENTER_PLANT_MODELS_EXPANDED)
@@ -2636,6 +2808,9 @@ public final class Configs implements IConfigHandler
                 .filter(config -> !isItemAggregationChild(config) || ITEM_RENDER_AGGREGATION_EXPANDED.getBooleanValue())
                 //#endif
                 .filter(config -> !CONDENSED_CREATIVE_CHILDREN.contains(config) || CONDENSED_CREATIVE_EXPANDED.getBooleanValue())
+                //#if MC >= 1.21.1
+                .filter(config -> !CREATIVE_SCROLL_SPEED_CHILDREN.contains(config) || CREATIVE_SCROLL_SPEED_EXPANDED.getBooleanValue())
+                //#endif
                 .filter(config -> !ITEM_SEARCH_HISTORY_CHILDREN.contains(config) || ITEM_SEARCH_HISTORY_EXPANDED.getBooleanValue())
                 .filter(config -> !ITEM_MANAGER_RECIPE_HISTORY_CHILDREN.contains(config) || ITEM_MANAGER_RECIPE_HISTORY_EXPANDED.getBooleanValue())
                 .filter(config -> !PLANT_CENTERING_CHILDREN.contains(config) || PlantCenteringConfigs.CENTER_PLANT_MODELS_EXPANDED.getBooleanValue())
@@ -2865,9 +3040,17 @@ public final class Configs implements IConfigHandler
     private static boolean isGenericExpandedChildVisible(IConfigBase config)
     {
         //#if MC >= 1.21.1
+        if (FREE_CROSSHAIR_CHILDREN.contains(config)) return FREE_CROSSHAIR_EXPANDED.getBooleanValue();
+        if (LOGGER_CHILDREN.contains(config)) return LOGGER_EXPANDED.getBooleanValue();
+        //#endif
+        //#if MC >= 1.21.1
         if (config == REGISTRY_PICKER_ENTITY_MODELS) return REGISTRY_PICKER_EXPANDED.getBooleanValue();
         if (ALL_MODE_HUD_CHILDREN.contains(config)) return ALL_MODE_HUD_EXPANDED.getBooleanValue();
         if (CONTAINER_COMPARATOR_CHILDREN.contains(config)) return CONTAINER_COMPARATOR_EXPANDED.getBooleanValue();
+    //#if MC >= 1.21.1
+        if (TREASURE_MAP_CHILDREN.contains(config)) return TREASURE_MAP_EXPANDED.getBooleanValue();
+    //#endif
+
         //#endif
         //#if MC >= 1.21.1
         if (FLUID_TRANSPARENCY_CHILDREN.contains(config)) return FLUID_TRANSPARENCY_EXPANDED.getBooleanValue();
@@ -2961,6 +3144,12 @@ public final class Configs implements IConfigHandler
         {
             return CONDENSED_CREATIVE_EXPANDED.getBooleanValue();
         }
+    //#if MC >= 1.21.1
+        if (CREATIVE_SCROLL_SPEED_CHILDREN.contains(config))
+        {
+            return CREATIVE_SCROLL_SPEED_EXPANDED.getBooleanValue();
+        }
+    //#endif
         if (ITEM_SEARCH_HISTORY_CHILDREN.contains(config))
         {
             return ITEM_SEARCH_HISTORY_EXPANDED.getBooleanValue();

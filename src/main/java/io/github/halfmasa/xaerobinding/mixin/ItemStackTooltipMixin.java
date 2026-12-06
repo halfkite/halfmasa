@@ -25,6 +25,10 @@ public abstract class ItemStackTooltipMixin
             CallbackInfoReturnable<List<Component>> callback)
     {
         ElytraTimeService.addTooltip((ItemStack) (Object) this, callback.getReturnValue());
+    //#if MC >= 1.21.1
+        io.github.halfmasa.xaerobinding.feature.treasuremap.TreasureMapFeature.addTooltip((ItemStack) (Object) this, callback.getReturnValue());
+    //#endif
+
         //#if MC >= 1.21.1
         var client = net.minecraft.client.Minecraft.getInstance();
         io.github.halfmasa.xaerobinding.feature.SpawnerItemAppearance.addTooltip(

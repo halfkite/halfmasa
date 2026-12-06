@@ -58,6 +58,14 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
     {
         ConfigManager.getInstance().registerConfigHandler(XaeroWorldBinding.MOD_ID, new Configs());
         //#if MC >= 1.21.1
+        var autoLogger = io.github.halfmasa.xaerobinding.feature.logger.AutoLoggerSubscription.INSTANCE;
+        TickHandler.getInstance().registerClientTickHandler(autoLogger);
+        if (FabricLoader.getInstance().isModLoaded("fabric-message-api-v1"))
+            io.github.halfmasa.xaerobinding.feature.logger.LoggerMessageBridge.initialize();
+        registerTrigger(Configs.LOGGER_APPLY, autoLogger::applyNow);
+        registerTrigger(Configs.LOGGER_CLEAR_NOW, autoLogger::clearNow);
+        //#endif
+        //#if MC >= 1.21.1
         io.github.halfmasa.xaerobinding.better_multiplayer.BetterMultiplayerKeybinds.register();
         //#endif
         //#if MC >= 1.21.1
@@ -207,8 +215,17 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
         Configs.DEDUPE_WAYPOINTS.setAction(1, WaypointClientActions::dedupeAll);
         Configs.WAYPOINT_HISTORY.setAction(0, WaypointClientActions::undo);
         Configs.WAYPOINT_HISTORY.setAction(1, WaypointClientActions::redo);
+        //#if MC >= 1.21.1
+        registerTrigger(Configs.CREATIVE_SCROLL_SPEED_RESET,
+                io.github.halfmasa.xaerobinding.feature.CreativeScrollSpeed.INSTANCE::resetSpeed);
+        //#endif
         registerTrigger(Configs.GIVE_FULL_INVENTORY, GiveFullInventory::onKeybind);
         registerTrigger(Configs.REPORT_ELYTRA_TIME, ElytraTimeService::reportEquippedElytra);
+    //#if MC >= 1.21.1
+        registerTrigger(Configs.TREASURE_MAP_COPY, io.github.halfmasa.xaerobinding.feature.treasuremap.TreasureMapFeature::copyHeldCoordinates);
+        Configs.TREASURE_MAP_CUSTOM_TYPES.setValueChangeCallback(config -> io.github.halfmasa.xaerobinding.feature.treasuremap.TreasureMapFeature.clearCache());
+    //#endif
+
         //#if MC >= 1.21.1
         BooleanSupplier openKeymap = () -> {
             if (!Configs.KEYMAP_SETTINGS_GROUP.getBooleanValue()) return false;
@@ -349,6 +366,9 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
         });
         Configs.ITEM_MANAGER_RECIPE_HISTORY_ROWS.setValueChangeCallback(config -> ItemManagerHistoryOverlay.resetBounds());
         Configs.ITEM_MANAGER_RECIPE_HISTORY_POSITION.setValueChangeCallback(config -> ItemManagerHistoryOverlay.resetBounds());
+        //#if MC >= 1.21.1
+        io.github.halfmasa.xaerobinding.feature.freecrosshair.FreeCrosshair.registerHotkeys();
+        //#endif
         InputEventHandler.getKeybindManager().registerKeybindProvider(this);
         //#if MC >= 1.21.1
         TickHandler.getInstance().registerClientTickHandler(

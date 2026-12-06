@@ -69,6 +69,14 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
             //$$ return !FabricLoader.getInstance().isModLoaded("caxton");
         //$$ }
         //#endif
+        if (mixinClassName.endsWith("MapDisplayMiniHudMixin") || mixinClassName.endsWith("MapDisplayMiniHudTextMixin"))
+        {
+            return FabricLoader.getInstance().isModLoaded("minihud");
+        }
+        if (mixinClassName.endsWith("TweakerooFreeCameraFlightMixin"))
+        {
+            return FabricLoader.getInstance().isModLoaded("tweakeroo");
+        }
         if (mixinClassName.contains("MiniHudPreview"))
         {
             //#if MC >= 1.21.1

@@ -20,7 +20,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class SpectatorCrosshairMixin {
     @Inject(method = "canRenderCrosshairForSpectator", at = @At("HEAD"), cancellable = true)
     private void halfmasa$keepSpectatorCrosshair(HitResult hit, CallbackInfoReturnable<Boolean> cir) {
-        if (Configs.SPECTATOR_CROSSHAIR.getBooleanValue()) {
+        if (Configs.SPECTATOR_CROSSHAIR.getBooleanValue()
+                //#if MC >= 1.21.1
+                || io.github.halfmasa.xaerobinding.feature.freecrosshair.FreeCrosshair.isActive()
+                //#endif
+        ) {
             cir.setReturnValue(true);
         }
     }

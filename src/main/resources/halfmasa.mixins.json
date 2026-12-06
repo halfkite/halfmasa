@@ -19,6 +19,20 @@
   ],
   "client": [
     //#if MC >= 1.21.1
+    "FreeCrosshairMouseMixin",
+    "FreeCrosshairPickMixin",
+    "FreeCrosshairHudMixin",
+    "FreeCrosshairScreenMixin",
+    "FreeCrosshairCameraMixin",
+    "MapDisplayGuiMixin",
+    "MapDisplayMiniHudMixin",
+    "MapDisplayMiniHudTextMixin",
+    //#if MC < 26.1.2
+    //$$ "FreeCrosshairFovAccessor",
+    //#endif
+    "TweakerooFreeCameraFlightMixin",
+    //#endif
+    //#if MC >= 1.21.1
     "CreativeSurvivalReachMixin",
     //#endif
     //#if MC >= 1.21.11
@@ -154,6 +168,10 @@
     "NightVisionFadeMixin",
     "FastLoadingOverlayMixin",
     "FastLevelLoadingScreenMixin",
+    //#if MC >= 1.21.1
+    "CreativeScrollSpeedMouseMixin",
+    "CreativeScrollSpeedAbilitiesMixin",
+    //#endif
     "FastScrollingMouseMixin",
     "FastScrollingVideoSettingsMixin",
     "ToastKillerMixin",
