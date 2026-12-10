@@ -1,2 +1,3 @@
 accessWidener v2 official
 extendable method net/minecraft/client/gui/screens/multiplayer/ServerSelectionList$Entry matches (Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList$Entry;)Z
+accessible class net/minecraft/client/gui/screens/advancements/AdvancementTabType

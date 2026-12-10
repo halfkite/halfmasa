@@ -100,12 +100,16 @@ jobs:
             echo "Invalid preprocessing root: $root" >&2
             exit 1
           fi
-          if [[ ! -f versions/26.3/gradle.properties ]]; then
-            echo '26.3 is in the publish matrix but versions/26.3/gradle.properties is missing' >&2
-            exit 1
-          fi
-          printf '%s\n' "$root" > versions/mainProject
-          echo "Using source dialect root $root for the supported matrix, including 26.3"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          settings = json.loads(Path("settings.json").read_text())
+          missing = [v for v in settings["publishVersions"]
+                     if v not in settings["versions"] or not Path("versions", v, "gradle.properties").is_file()]
+          if missing:
+              raise SystemExit("Invalid publish matrix entries: " + ", ".join(missing))
+          PY
+          echo "Using source dialect root $root for the supported matrix"
 
       - name: Set up Java ${{ matrix.java }}
         uses: actions/setup-java@v4

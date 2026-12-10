@@ -1,6 +1,6 @@
 final int mcVersion = project.mcVersion
 final boolean unobfuscated = mcVersion >= 26_00_00
-final String loaderVersion = mcVersion >= 26_03_00
+final String loaderVersion = mcVersion >= 26_04_00 ? '0.20.1' : mcVersion >= 26_03_00
         ? '0.19.5'
         : (unobfuscated ? '0.18.4' : rootProject.fabric_loader_version)
 
@@ -27,7 +27,9 @@ repositories {
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     // Optional Tweakeroo API, client runtime installation is not mandatory.
-    if (project.mcVersion >= 26_03_00) {
+    if (project.mcVersion >= 26_04_00) {
+        compileOnly "maven.modrinth:t5wuYk45:AjxhQesT"
+    } else if (project.mcVersion >= 26_03_00) {
         compileOnly "maven.modrinth:t5wuYk45:fWxKATn6"
     } else if (project.name == '26.2') {
         compileOnly "maven.modrinth:t5wuYk45:aHgZByf4"
@@ -39,7 +41,9 @@ dependencies {
     }
 
     // Optional, version-specific Sodium integration; never bundled.
-    if (project.mcVersion >= 26_03_00) {
+    if (project.mcVersion >= 26_04_00) {
+        compileOnly "maven.modrinth:AANobbMI:Q5eO2uNw"
+    } else if (project.mcVersion >= 26_03_00) {
         compileOnly "maven.modrinth:AANobbMI:tFcTKXDx"
     } else if (project.name == '26.2') {
         compileOnly "maven.modrinth:AANobbMI:xJZxADzI"
@@ -54,12 +58,14 @@ dependencies {
     def xaeroWorldMap = "maven.modrinth:xaeros-world-map:${project.xaero_world_map_version}"
     def jadeVersions = ['1.21.1': 'adpNvTZS', '1.21.3': 'pGE7hUKk', '1.21.4': 'sSHUBFoq',
             '1.21.5': 'VNSIKHbV', '1.21.8': 'o3aatc5Q', '1.21.10': 'qC0qUqL5',
-            '1.21.11': 'swJhAyak', '26.1.2': 'fW2xykin', '26.2': 'ue8CO97w', '26.3': '71CTWqdE']
+            '1.21.11': 'swJhAyak', '26.1.2': 'fW2xykin', '26.2': 'ue8CO97w', '26.3': '71CTWqdE', '26.4': 'b5M4b86v']
     def jade = "maven.modrinth:jade:${jadeVersions[project.name]}"
     if (unobfuscated) {
         implementation loader
         implementation malilib
-        if (project.name == '26.3') {
+        if (project.name == '26.4') {
+            compileOnly("maven.modrinth:bEpr0Arc:HY9kZb7x") { transitive = false }
+        } else if (project.name == '26.3') {
             compileOnly("maven.modrinth:bEpr0Arc:ZqV316KY") { transitive = false }
         } else if (project.name == '26.2') {
             compileOnly("maven.modrinth:bEpr0Arc:CuniXtbo") { transitive = false }
@@ -135,7 +141,7 @@ def refillFabricApiVersions = [
         '1.21.4': '0.119.4+1.21.4', '1.21.5': '0.128.2+1.21.5',
         '1.21.8': '0.136.1+1.21.8', '1.21.10': '0.138.4+1.21.10',
         '1.21.11': '0.141.5+1.21.11', '26.1.2': '0.155.2+26.1.2',
-        '26.2': '0.158.0+26.2', '26.3': '0.161.0+26.3'
+        '26.2': '0.158.0+26.2', '26.3': '0.161.0+26.3', '26.4': '0.169.3+26.4'
 ]
 dependencies {
     def api = "net.fabricmc.fabric-api:fabric-api:${refillFabricApiVersions[project.name]}"

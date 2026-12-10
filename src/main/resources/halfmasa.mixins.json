@@ -18,6 +18,17 @@
     "DragonFightBossEventAccessor"
   ],
   "client": [
+    //#if MC >= 1.21.11
+    "guiopacity.ContainerPanelOpacityMixin",
+    "guiopacity.CreativeTabOpacityMixin",
+    "guiopacity.ContainerBackdropOpacityMixin",
+    "advancement.AdvancementScreenDetailsMixin",
+    "advancement.AdvancementScreenLayoutMixin",
+    "advancement.AdvancementTabAccess",
+    "advancement.AdvancementTabLayoutMixin",
+    "advancement.AdvancementWidgetAccess",
+    "advancement.AdvancementWidgetPortMixin",
+    //#endif
     //#if MC >= 1.21.1
     "FreeCrosshairMouseMixin",
     "FreeCrosshairPickMixin",

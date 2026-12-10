@@ -14,6 +14,12 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName)
     {
+        //#if MC >= 1.21.11
+        if (mixinClassName.startsWith("io.github.halfmasa.xaerobinding.mixin.advancement.")) {
+            // Better Advancements replaces the methods that our strict layout hooks target.
+            return !FabricLoader.getInstance().isModLoaded("betteradvancements");
+        }
+        //#endif
         if (mixinClassName.endsWith("ContainerComparatorScreenMixin"))
         {
             //#if MC >= 1.21.1
