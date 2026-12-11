@@ -31,7 +31,21 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 //$$ @Mixin(LiquidBlockRenderer.class)
 //#endif
 public abstract class FluidTransparencyVanillaMixin {
-    //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @ModifyArgs(method = "tesselate", at = @At(value = "INVOKE", target =
+    //$$         "Lnet/minecraft/client/renderer/block/FluidRenderer;addFace(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;"
+    //$$                 + "Lnet/minecraft/client/renderer/block/FluidRenderer$Output;FFFLorg/joml/Vector3fc;FF"
+    //$$                 + "Lorg/joml/Vector3fc;FFLorg/joml/Vector3fc;FFLorg/joml/Vector3fc;FFIIILnet/minecraft/core/Direction;Z)V"),
+    //$$         require = 3)
+    //$$ private void halfmasa$translucentFace(Args args, BlockAndTintGetter level, BlockPos pos,
+    //$$         FluidRenderer.Output output, BlockState block, FluidState fluid) {
+    //$$     int factor = FluidTransparency.factor(fluid);
+    //$$     if (factor != 10000) {
+    //$$         args.set(0, ChunkSectionLayer.TRANSLUCENT);
+    //$$         args.set(17, FluidTransparency.scaleAlpha(args.<Integer>get(17), factor));
+    //$$     }
+    //$$ }
+    //#elseif MC >= 26.1
     @ModifyArgs(method = "tesselate", at = @At(value = "INVOKE", target =
         "Lnet/minecraft/client/renderer/block/FluidRenderer$Output;getBuilder(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;)Lcom/mojang/blaze3d/vertex/VertexConsumer;"), require = 1)
     private void halfmasa$layer(Args args, BlockAndTintGetter level, BlockPos pos,
