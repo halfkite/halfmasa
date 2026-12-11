@@ -125,15 +125,25 @@ jobs:
       - name: Build ${{ matrix.mc_version }}
         shell: bash
         env:
+          MC_VERSION: ${{ matrix.mc_version }}
           RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           set -euo pipefail
+          args=(":$MC_VERSION:build" --no-daemon)
           if [[ -n "$RELEASE_VERSION" ]]; then
-            ./gradlew :${{ matrix.mc_version }}:build --no-daemon \
-              "-Ppublication_version=$RELEASE_VERSION"
-          else
-            ./gradlew :${{ matrix.mc_version }}:build --no-daemon
+            args+=("-Ppublication_version=$RELEASE_VERSION")
           fi
+
+          log="$(mktemp)"
+          if ./gradlew "${args[@]}" 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          if ! grep -Eq 'Received status code 429|429 Too Many Requests' "$log"; then
+            exit 1
+          fi
+          echo 'A dependency repository returned HTTP 429. Retrying in 30 seconds.'
+          sleep 30
+          ./gradlew "${args[@]}"
 
       - name: Collect artifact metadata
         shell: pwsh

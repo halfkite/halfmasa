@@ -34,7 +34,11 @@ public abstract class BridgingGuiMixin
 
     //#if MC >= 26.1
     @Inject(method = "extractCrosshair", at = @At("TAIL"))
+    //#if MC >= 26.4
+    //$$ private void halfmasa$renderBridgingIndicator(GuiGraphicsExtractor graphics, CallbackInfo ci)
+    //#else
     private void halfmasa$renderBridgingIndicator(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci)
+    //#endif
     //#else
     //$$ @Inject(method = "renderCrosshair", at = @At("TAIL"))
     //$$ private void halfmasa$renderBridgingIndicator(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci)
@@ -44,6 +48,9 @@ public abstract class BridgingGuiMixin
         boolean debugScreenVisible = Minecraft.getInstance().getDebugOverlay().showDebugScreen();
         //#else
         //$$ boolean debugScreenVisible = this.debugOverlay.showDebugScreen();
+        //#endif
+        //#if MC >= 26.4
+        //$$ DeltaTracker deltaTracker = graphics.deltaTracker();
         //#endif
         BridgingAssist.getInstance().renderIndicator(graphics, deltaTracker, debugScreenVisible);
     }

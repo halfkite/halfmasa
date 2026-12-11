@@ -44,10 +44,14 @@ public abstract class AllModeHudMixin
     //#endif
     @Unique private static final int halfmasa$ICON_SIZE = 9;
     @Unique private static final int halfmasa$ICON_BOTTOM_OFFSET = 49;
+    //#if MC < 26.4
     @Unique private static final int halfmasa$SPECTATOR_TEXT_SHIFT = 24;
+    //#endif
     @Unique private ItemStack halfmasa$modeIcon = ItemStack.EMPTY;
 
-    //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @Shadow private void extractItemHotbar(GuiGraphicsExtractor graphics)
+    //#elseif MC >= 26.1
     @Shadow private void extractItemHotbar(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker)
     //#else
     //$$ @Shadow private void renderItemHotbar(GuiGraphics graphics, DeltaTracker deltaTracker)
@@ -63,7 +67,12 @@ public abstract class AllModeHudMixin
                 && mc.player != null && mc.player.isSpectator();
     }
 
-    //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @WrapOperation(method = "extractHotbarAndDecorations",
+    //$$         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/spectator/SpectatorGui;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    //$$ private void halfmasa$showInventoryWhenMenuClosed(SpectatorGui spectatorGui, GuiGraphicsExtractor graphics,
+    //$$         Operation<Void> original, GuiGraphicsExtractor hudGraphics)
+    //#elseif MC >= 26.1
     @WrapOperation(method = "extractHotbarAndDecorations",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/spectator/SpectatorGui;extractHotbar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     private void halfmasa$showInventoryWhenMenuClosed(SpectatorGui spectatorGui, GuiGraphicsExtractor graphics,
@@ -80,7 +89,9 @@ public abstract class AllModeHudMixin
         original.call(spectatorGui, graphics);
         if (!spectatorGui.isMenuActive() && halfmasa$showSpectatorHotbar(Minecraft.getInstance()))
         {
-            //#if MC >= 26.1
+            //#if MC >= 26.4
+            //$$ this.extractItemHotbar(hudGraphics);
+            //#elseif MC >= 26.1
             this.extractItemHotbar(hudGraphics, deltaTracker);
             //#else
             //$$ this.renderItemHotbar(hudGraphics, deltaTracker);
@@ -159,6 +170,7 @@ public abstract class AllModeHudMixin
         return original;
     }
 
+    //#if MC < 26.4
     // Move only the spectator action label, never the actual spectator menu.
     //#if MC >= 26.1
     @WrapOperation(method = "extractHotbarAndDecorations",
@@ -205,9 +217,15 @@ public abstract class AllModeHudMixin
         }
     }
 
+    //#endif
+
     //#if MC >= 26.1
     @Inject(method = "extractHotbarAndDecorations", at = @At("TAIL"))
+    //#if MC >= 26.4
+    //$$ private void halfmasa$drawModeIcon(GuiGraphicsExtractor graphics, CallbackInfo ci)
+    //#else
     private void halfmasa$drawModeIcon(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci)
+    //#endif
     //#else
     //$$ @Inject(method = "renderHotbarAndDecorations", at = @At("TAIL"))
     //$$ private void halfmasa$drawModeIcon(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci)

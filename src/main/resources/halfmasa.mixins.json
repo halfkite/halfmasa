@@ -159,6 +159,9 @@
     "SpectatorCrosshairMixin",
     //#if MC >= 1.21.1
     "AllModeHudMixin",
+    //#if MC >= 26.4
+    //$$ "SpectatorActionHudMixin",
+    //#endif
     //#endif
     "BridgingLevelRendererMixin",
     "BlockGlowLevelRendererMixin",

@@ -122,8 +122,16 @@ public final class AdvancementDetailPanel {
         graphics.fill(x, y, x + width, y + height, 0xF0202020);
         //#if MC >= 26.1.2
         graphics.outline(x, y, width, height, 0xFF808080);
-        //#else
+        //#elseif MC >= 1.21.10
         //$$ graphics.renderOutline(x, y, width, height, 0xFF808080);
+        //#else
+        //$$ int right = x + width;
+        //$$ int bottom = y + height;
+        //$$ int border = 0xFF808080;
+        //$$ graphics.fill(x, y, right, y + 1, border);
+        //$$ graphics.fill(x, bottom - 1, right, bottom, border);
+        //$$ graphics.fill(x, y + 1, x + 1, bottom - 1, border);
+        //$$ graphics.fill(right - 1, y + 1, right, bottom - 1, border);
         //#endif
         graphics.enableScissor(x + 5, y + 3, x + width - 5, y + height - 3);
         try {

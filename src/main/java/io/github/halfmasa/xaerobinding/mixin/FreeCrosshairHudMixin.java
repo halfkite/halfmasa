@@ -44,7 +44,11 @@ public abstract class FreeCrosshairHudMixin {
     // Move vanilla crosshair and its attack indicator; preserve the resource pack sprite.
     //#if MC >= 26.1.2
     @Inject(method = "extractCrosshair", at = @At("HEAD"))
+    //#if MC >= 26.4
+    //$$ private void halfmasa$translateCrosshair(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    //#else
     private void halfmasa$translateCrosshair(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+    //#endif
     //#else
     //$$ @Inject(method = "renderCrosshair", at = @At("HEAD"))
     //$$ private void halfmasa$translateCrosshair(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
@@ -67,7 +71,11 @@ public abstract class FreeCrosshairHudMixin {
 
     //#if MC >= 26.1.2
     @Inject(method = "extractCrosshair", at = @At("RETURN"))
+    //#if MC >= 26.4
+    //$$ private void halfmasa$restoreCrosshair(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    //#else
     private void halfmasa$restoreCrosshair(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+    //#endif
     //#else
     //$$ @Inject(method = "renderCrosshair", at = @At("RETURN"))
     //$$ private void halfmasa$restoreCrosshair(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
