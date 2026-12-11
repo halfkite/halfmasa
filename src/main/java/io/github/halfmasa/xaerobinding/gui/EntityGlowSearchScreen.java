@@ -1,6 +1,7 @@
 package io.github.halfmasa.xaerobinding.gui;
 
 //#if MC >= 1.21.1
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -93,20 +94,33 @@ public final class EntityGlowSearchScreen extends GuiBase
 
     @Override
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ public void extractRenderState(GuiGraphicsExtractor graphics)
+    //#else
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#elseif MC >= 1.21.11
     //$$ protected void drawContents(GuiContext graphics, int mouseX, int mouseY, float partialTick)
     //#else
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float partialTick = graphics.partialTicks();
+        //#endif
         if (this.buttonsDirty)
         {
             this.rebuildButtons();
             this.buttonsDirty = false;
         }
         //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ super.extractRenderState(graphics);
+        //#else
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        //#endif
         //#else
         //$$ super.drawContents(graphics, mouseX, mouseY, partialTick);
         //#endif
@@ -150,7 +164,11 @@ public final class EntityGlowSearchScreen extends GuiBase
 
     private void rebuildButtons()
     {
+        //#if MC >= 26.4
+        //$$ this.widgets.removeIf(fi.dy.masa.malilib.gui.button.ButtonBase.class::isInstance);
+        //#else
         this.clearButtons();
+        //#endif
         String needle = this.query.strip().toLowerCase(Locale.ROOT);
         List<SearchEntry> filtered = this.entries.stream()
                 .filter(entry -> entry.name().toLowerCase(Locale.ROOT).contains(needle)
@@ -168,20 +186,20 @@ public final class EntityGlowSearchScreen extends GuiBase
             int available = Math.max(20, width - 12);
             String clipped = this.font.plainSubstrByWidth(label, available);
             this.addButton(new ButtonGeneric(x, 62 + (index % rows) * 22, width, 20, clipped),
-                    (button, mouseButton) -> this.choose(entry.id()));
+                    (IButtonActionListener) (button, mouseButton) -> this.choose(entry.id()));
         }
         int footerY = this.height - 31;
-        this.addButton(new ButtonGeneric(x, footerY, 66, 20, "<"), (button, mouseButton) -> {
+        this.addButton(new ButtonGeneric(x, footerY, 66, 20, "<"), (IButtonActionListener) (button, mouseButton) -> {
             if (this.page > 0) { this.page--; this.buttonsDirty = true; }
         });
         this.addButton(new ButtonGeneric(x + 69, footerY, 90, 20,
-                (this.page + 1) + " / " + (maxPage + 1)), (button, mouseButton) -> {});
-        this.addButton(new ButtonGeneric(x + 162, footerY, 66, 20, ">"), (button, mouseButton) -> {
+                (this.page + 1) + " / " + (maxPage + 1)), (IButtonActionListener) (button, mouseButton) -> {});
+        this.addButton(new ButtonGeneric(x + 162, footerY, 66, 20, ">"), (IButtonActionListener) (button, mouseButton) -> {
             if (this.page < maxPage) { this.page++; this.buttonsDirty = true; }
         });
         this.addButton(new ButtonGeneric(x + width - 100, footerY, 100, 20,
                 Component.translatable("halfmasa.entity_glow.back").getString()),
-                (button, mouseButton) -> this.closeGui(true));
+                (IButtonActionListener) (button, mouseButton) -> this.closeGui(true));
     }
 
     //#if MC >= 1.21.11

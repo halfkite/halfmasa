@@ -40,6 +40,6 @@ public abstract class NightVisionFadeMixin
         }
 
         float remainingTicks = Math.max(0.0F, effect.getDuration() - partialTick);
-        cir.setReturnValue(Mth.clamp(remainingTicks / fadeTicks, 0.0F, 1.0F));
+        cir.setReturnValue(Math.clamp(remainingTicks / fadeTicks, 0.0F, 1.0F));
     }
 }

@@ -1041,7 +1041,7 @@ public final class Configs implements IConfigHandler
             "containerComparatorColor", false).apply(CLIENT_KEY);
     private static final List<IConfigBase> CONTAINER_COMPARATOR_CHILDREN = List.of(
             CONTAINER_COMPARATOR_ICON, CONTAINER_COMPARATOR_TOOLTIP, CONTAINER_COMPARATOR_COLOR);
-    //#if MC >= 1.21.11
+    //#if MC >= 1.21.1
     public static final ConfigBooleanHotkeyed GUI_OPACITY = new ConfigBooleanHotkeyed("guiOpacity", false, "").apply(CLIENT_KEY);
     private static final ConfigBoolean GUI_OPACITY_EXPANDED = new ConfigBoolean("guiOpacityExpanded", false).apply(CLIENT_KEY);
     public static final ConfigInteger GUI_OPACITY_PANEL = new ConfigInteger("guiOpacityPanel", 100, 0, 100, true).apply(CLIENT_KEY);
@@ -1323,7 +1323,7 @@ public final class Configs implements IConfigHandler
             //#if MC >= 1.21.1
             List.<IConfigBase>of(ALL_MODE_HUD, ALL_MODE_HUD_EXPANDED), ALL_MODE_HUD_CHILDREN,
             List.<IConfigBase>of(CONTAINER_COMPARATOR_OUTPUT, CONTAINER_COMPARATOR_EXPANDED), CONTAINER_COMPARATOR_CHILDREN,
-    //#if MC >= 1.21.11
+    //#if MC >= 1.21.1
             List.<IConfigBase>of(GUI_OPACITY, GUI_OPACITY_EXPANDED), GUI_OPACITY_CHILDREN,
             List.<IConfigBase>of(BETTER_ADVANCEMENTS, ADVANCEMENTS_EXPANDED), ADVANCEMENTS_CHILDREN,
     //#endif
@@ -1732,7 +1732,7 @@ public final class Configs implements IConfigHandler
                     //#endif
                     //#if MC >= 1.21.1
                     CONTAINER_COMPARATOR_OUTPUT,
-    //#if MC >= 1.21.11
+    //#if MC >= 1.21.1
                     GUI_OPACITY,
                     BETTER_ADVANCEMENTS,
     //#endif
@@ -2414,7 +2414,7 @@ public final class Configs implements IConfigHandler
         if (config == BETTER_REGISTRY_PICKER) return REGISTRY_PICKER_EXPANDED;
         if (config == ALL_MODE_HUD) return ALL_MODE_HUD_EXPANDED;
         if (config == CONTAINER_COMPARATOR_OUTPUT) return CONTAINER_COMPARATOR_EXPANDED;
-    //#if MC >= 1.21.11
+    //#if MC >= 1.21.1
         if (config == GUI_OPACITY) return GUI_OPACITY_EXPANDED;
         if (config == BETTER_ADVANCEMENTS) return ADVANCEMENTS_EXPANDED;
     //#endif
@@ -2516,7 +2516,7 @@ public final class Configs implements IConfigHandler
                 //#if MC >= 1.21.1
                 config == REGISTRY_PICKER_ENTITY_MODELS ||
                 ALL_MODE_HUD_CHILDREN.contains(config) || CONTAINER_COMPARATOR_CHILDREN.contains(config) ||
-    //#if MC >= 1.21.11
+    //#if MC >= 1.21.1
                 GUI_OPACITY_CHILDREN.contains(config) ||
                 ADVANCEMENTS_CHILDREN.contains(config) ||
     //#endif
@@ -2598,7 +2598,7 @@ public final class Configs implements IConfigHandler
         if (config == REGISTRY_PICKER_ENTITY_MODELS) return BETTER_REGISTRY_PICKER;
         if (ALL_MODE_HUD_CHILDREN.contains(config)) return ALL_MODE_HUD;
         if (CONTAINER_COMPARATOR_CHILDREN.contains(config)) return CONTAINER_COMPARATOR_OUTPUT;
-    //#if MC >= 1.21.11
+    //#if MC >= 1.21.1
         if (GUI_OPACITY_CHILDREN.contains(config)) return GUI_OPACITY;
         if (ADVANCEMENTS_CHILDREN.contains(config)) return BETTER_ADVANCEMENTS;
     //#endif
@@ -2727,7 +2727,7 @@ public final class Configs implements IConfigHandler
                 .filter(config -> config != ALL_MODE_HUD_EXPANDED && config != CONTAINER_COMPARATOR_EXPANDED)
                 .filter(config -> !ALL_MODE_HUD_CHILDREN.contains(config) || ALL_MODE_HUD_EXPANDED.getBooleanValue())
                 .filter(config -> !CONTAINER_COMPARATOR_CHILDREN.contains(config) || CONTAINER_COMPARATOR_EXPANDED.getBooleanValue())
-    //#if MC >= 1.21.11
+    //#if MC >= 1.21.1
                 .filter(config -> config != GUI_OPACITY_EXPANDED)
                 .filter(config -> !GUI_OPACITY_CHILDREN.contains(config) || GUI_OPACITY_EXPANDED.getBooleanValue())
                 .filter(config -> config != ADVANCEMENTS_EXPANDED)
@@ -3091,7 +3091,7 @@ public final class Configs implements IConfigHandler
         if (config == REGISTRY_PICKER_ENTITY_MODELS) return REGISTRY_PICKER_EXPANDED.getBooleanValue();
         if (ALL_MODE_HUD_CHILDREN.contains(config)) return ALL_MODE_HUD_EXPANDED.getBooleanValue();
         if (CONTAINER_COMPARATOR_CHILDREN.contains(config)) return CONTAINER_COMPARATOR_EXPANDED.getBooleanValue();
-    //#if MC >= 1.21.11
+    //#if MC >= 1.21.1
         if (GUI_OPACITY_CHILDREN.contains(config)) return GUI_OPACITY_EXPANDED.getBooleanValue();
         if (ADVANCEMENTS_CHILDREN.contains(config)) return ADVANCEMENTS_EXPANDED.getBooleanValue();
     //#endif

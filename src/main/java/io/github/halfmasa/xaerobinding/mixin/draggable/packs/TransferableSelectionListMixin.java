@@ -41,7 +41,16 @@ public abstract class TransferableSelectionListMixin extends ObjectSelectionList
 
     //#if MC >= 26.1
     @Override
+    //#if MC >= 26.4
+    //$$ protected void extractListItems(GuiGraphicsExtractor guiGraphics) {
+    //#else
     protected void extractListItems(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float tickDelta) {
+    //#endif
+        //#if MC >= 26.4
+        //$$ int mouseX = guiGraphics.mouseX();
+        //$$ int mouseY = guiGraphics.mouseY();
+        //$$ float tickDelta = guiGraphics.partialTicks();
+        //#endif
     //#else
     //$$ @Override
     //$$ protected void renderListItems(GuiGraphics guiGraphics, int mouseX, int mouseY, float tickDelta) {
@@ -50,7 +59,11 @@ public abstract class TransferableSelectionListMixin extends ObjectSelectionList
             draggable_lists$dragManager.renderListItems(guiGraphics, mouseX, mouseY, tickDelta);
         } else {
             //#if MC >= 26.1
+            //#if MC >= 26.4
+            //$$ super.extractListItems(guiGraphics);
+            //#else
             super.extractListItems(guiGraphics, mouseX, mouseY, tickDelta);
+            //#endif
             //#else
             //$$ super.renderListItems(guiGraphics, mouseX, mouseY, tickDelta);
             //#endif
@@ -125,8 +138,21 @@ public abstract class TransferableSelectionListMixin extends ObjectSelectionList
 
     //#if MC >= 26.1
     @Override
+    //#if MC >= 26.4
+    //$$ public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
+    //#else
     public void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+    //#endif
+        //#if MC >= 26.4
+        //$$ int mouseX = guiGraphics.mouseX();
+        //$$ int mouseY = guiGraphics.mouseY();
+        //$$ float delta = guiGraphics.partialTicks();
+        //#endif
+        //#if MC >= 26.4
+        //$$ super.extractWidgetRenderState(guiGraphics);
+        //#else
         super.extractWidgetRenderState(guiGraphics, mouseX, mouseY, delta);
+        //#endif
     //#else
     //$$ @Override
     //$$ public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
@@ -265,7 +291,11 @@ public abstract class TransferableSelectionListMixin extends ObjectSelectionList
         var pose = guiGraphics.pose();
         pose.pushMatrix();
         pose.translate(0, offsetY);
+        //#if MC >= 26.4
+        //$$ guiGraphics.extractWithoutMouse(() -> extractItem(guiGraphics, entry));
+        //#else
         extractItem(guiGraphics, mouseX, mouseY - offsetY, tickDelta, entry);
+        //#endif
         pose.popMatrix();
     }
     //#else

@@ -202,7 +202,11 @@ public abstract class ConfluxMapCombinedWaypointListMixin extends Screen
                 if (!halfmasa$merged && widget.getY() == 28) { tabs.add(widget); continue; }
                 //#endif
                 if (widget.getY() == 28 || halfmasa$compact && widget.getY() >= top && widget.getY() < this.height - 34)
+                //#if MC >= 26.4
+                //$$ { widget.setVisible(false); widget.active = false; }
+                //#else
                 { widget.visible = false; widget.active = false; }
+                //#endif
             }
             int total = Math.min(halfmasa$compact ? 440 : 284, Math.max(1, this.width - 32));
             int part = total / (halfmasa$compact ? 4 : 2), x = (this.width - total) / 2;

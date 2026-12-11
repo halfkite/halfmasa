@@ -325,7 +325,11 @@ public final class CondensedCreativeManager
     {
         if (!(stack.getItem() instanceof SpawnEggItem egg)) return null;
         //#if MC >= 1.21.10
+        //#if MC >= 26.4
+        //$$ MobCategory category = net.minecraft.world.item.component.TypedEntityData.getType(stack).getCategory();
+        //#else
         MobCategory category = egg.getType(stack).getCategory();
+        //#endif
         //#elseif MC >= 1.21.4
         //$$ Minecraft client = Minecraft.getInstance();
         //$$ if (client.level == null) return null;

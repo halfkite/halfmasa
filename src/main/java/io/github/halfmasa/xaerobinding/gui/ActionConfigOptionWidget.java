@@ -1,5 +1,6 @@
 package io.github.halfmasa.xaerobinding.gui;
 
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import net.minecraft.client.Minecraft;
 
 import fi.dy.masa.malilib.config.IConfigBase;
@@ -197,7 +198,7 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
                 ConfigBoolean open = header.getExpansion();
                 var toggle = new ButtonGeneric(expandButtonX, y + 1, EXPAND_BUTTON_WIDTH, 20,
                         open.getBooleanValue() ? "[-]" : "[+]");
-                this.addButton(toggle, (button, mouse) -> {
+                this.addButton(toggle, (IButtonActionListener) (button, mouse) -> {
                     if (mouse != io.github.halfmasa.xaerobinding.favorites.MasaFavoriteButton.LEFT_MOUSE) return;
                     this.parent.applyPendingModifications();
                     favorites.session().saveChanges();
@@ -265,7 +266,7 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
                 TRIGGER_WIDTH,
                 20,
                 "");
-        this.addButton(trigger, (button, mouseButton) -> actionHotkey.trigger());
+        this.addButton(trigger, (IButtonActionListener) (button, mouseButton) -> actionHotkey.trigger());
         this.addLabel(
                 x + (TRIGGER_WIDTH - this.getStringWidth(triggerText)) / 2,
                 y + 7,
@@ -289,11 +290,11 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
         int keyboardWidth = Math.min(86, Math.max(50, configWidth / 3));
         int valueWidth = Math.max(10, configWidth - keyboardWidth - 4);
         Runnable open = () -> GuiBase.openGui(new IgnoredKeysScreen(MinecraftClientCompat.getScreen(this.mc)));
-        this.addButton(new IgnoredKeysValueButton(controlsX, y + 1, valueWidth), (button, mouseButton) -> open.run());
+        this.addButton(new IgnoredKeysValueButton(controlsX, y + 1, valueWidth), (IButtonActionListener) (button, mouseButton) -> open.run());
         this.addButton(new ButtonGeneric(controlsX + valueWidth + 4, y + 1, keyboardWidth, 20,
-                StringUtils.translate("halfmasa.gui.ignored_keys.open")), (button, mouseButton) -> open.run());
+                StringUtils.translate("halfmasa.gui.ignored_keys.open")), (IButtonActionListener) (button, mouseButton) -> open.run());
         this.addButton(this.createResetButton(controlsX + configWidth + MALILIB_RESET_BUTTON_GAP, y + 1, Configs.KEYBIND_IGNORED_KEYS),
-                (button, mouseButton) -> {
+                (IButtonActionListener) (button, mouseButton) -> {
                     Configs.KEYBIND_IGNORED_KEYS.resetToDefault();
                     new Configs().save();
                     if (MinecraftClientCompat.getScreen(this.mc) instanceof GuiBase gui) gui.initGui();
@@ -309,18 +310,30 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
 
         @Override
         //#if MC >= 1.21.11
+        //#if MC >= 26.4
+        //$$ public void render(GuiContext graphics, boolean selected)
+        //#else
         public void render(GuiContext graphics, int mouseX, int mouseY, boolean selected)
+        //#endif
         //#elseif MC >= 1.21.8
         //$$ public void render(GuiGraphics graphics, int mouseX, int mouseY, boolean selected)
         //#else
         //$$ public void render(int mouseX, int mouseY, boolean selected, GuiGraphics graphics)
         //#endif
         {
+            //#if MC >= 26.4
+            //$$ int mouseX = graphics.mouseX();
+            //$$ int mouseY = graphics.mouseY();
+            //#endif
             String names = KeymapInputNames.names(Configs.KEYBIND_IGNORED_KEYS.getStringValue());
             this.setDisplayString(Minecraft.getInstance().font.plainSubstrByWidth(names, Math.max(1, this.width - 8)));
             this.setHoverStrings(names, StringUtils.translate("halfmasa.gui.ignored_keys.open"));
             //#if MC >= 1.21.8
+            //#if MC >= 26.4
+            //$$ super.render(graphics, selected);
+            //#else
             super.render(graphics, mouseX, mouseY, selected);
+            //#endif
             //#else
             //$$ super.render(mouseX, mouseY, selected, graphics);
             //#endif
@@ -446,7 +459,7 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
         //$$ ButtonGeneric reset = new ButtonGeneric(controlsX + modeWidth + hotkeyWidth + 6,
         //$$         y + 1, resetWidth, 20, StringUtils.translate("malilib.gui.button.reset.caps"));
         //#endif
-        this.addButton(reset, (button, mouseButton) -> {
+        this.addButton(reset, (IButtonActionListener) (button, mouseButton) -> {
             config.resetToDefault();
             companion.getKeybind().resetToDefault();
             modeButton.updateDisplayString();
@@ -541,7 +554,7 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
                 //$$ buttonAreaX + configWidth + RESET_BUTTON_GAP,
                 //#endif
                 y);
-        this.addButton(reset, (button, mouseButton) -> {});
+        this.addButton(reset, (IButtonActionListener) (button, mouseButton) -> {});
         this.addCustomGroupControls(action, y);
     }
 
@@ -590,7 +603,7 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
     {
         ButtonGeneric button = new ButtonGeneric(x, y, GROUP_BUTTON_WIDTH, 20, label,
                 StringUtils.translate(tooltipKey));
-        this.addButton(button, (clicked, mouseButton) -> action.run());
+        this.addButton(button, (IButtonActionListener) (clicked, mouseButton) -> action.run());
     }
 
     private static boolean isCustomGroupCandidate(IConfigBase config)
@@ -619,7 +632,7 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
                 label,
                 StringUtils.translate("halfmasa.gui.expand_settings"))
                 .setRenderDefaultBackground(false);
-        this.addButton(expand, (button, mouseButton) -> {
+        this.addButton(expand, (IButtonActionListener) (button, mouseButton) -> {
             expansion.setBooleanValue(!expansion.getBooleanValue());
             this.expansionProvider.onExpansionChanged(config, expansion.getBooleanValue());
             this.actionList.refreshExpandedConfigs();

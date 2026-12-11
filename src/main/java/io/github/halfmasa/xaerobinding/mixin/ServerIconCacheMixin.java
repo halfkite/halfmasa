@@ -25,7 +25,11 @@ public abstract class ServerIconCacheMixin
     //#if MC >= 26.1
     @Inject(method = "extractContent", at = @At("HEAD"))
     private void halfmasa_synchronizeServerIcon(
+            //#if MC >= 26.4
+            //$$ GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci)
+            //#else
             GuiGraphicsExtractor graphics, int x, int y, boolean hovered, float partialTick, CallbackInfo ci)
+            //#endif
     //#elseif MC >= 1.21.10
     //$$ @Inject(method = "renderContent", at = @At("HEAD"))
     //$$ private void halfmasa_synchronizeServerIcon(
@@ -37,6 +41,11 @@ public abstract class ServerIconCacheMixin
     //$$         int mouseX, int mouseY, boolean hovered, float partialTick, CallbackInfo ci)
     //#endif
     {
+                //#if MC >= 26.4
+                //$$ int x = graphics.mouseX();
+                //$$ int y = graphics.mouseY();
+                //$$ float partialTick = graphics.partialTicks();
+                //#endif
         //#if MC >= 1.21.1
         if (!io.github.halfmasa.xaerobinding.better_multiplayer.BetterMultiplayerConfig.active()) return;
         //#endif

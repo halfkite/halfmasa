@@ -117,8 +117,19 @@ public abstract class BetterMultiplayerScreenMixin extends Screen {
     @Inject(method = "removed", at = @At("TAIL"))
     private void halfmasa$removed(CallbackInfo ci) { CaptureDetectionManager.INSTANCE.stop(); }
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @Override public void extractRenderState(GuiGraphicsExtractor g) {
+    //$$     int x = g.mouseX();
+    //$$     int y = g.mouseY();
+    //$$     float delta = g.partialTicks();
+    //#else
     @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float delta) {
+    //#endif
+        //#if MC >= 26.4
+        //$$ super.extractRenderState(g);
+        //#else
         super.extractRenderState(g,x,y,delta);
+        //#endif
     //#elseif MC >= 1.21.10
     //$$ @Override public void render(GuiGraphics g,int x,int y,float delta) {
     //$$     super.render(g,x,y,delta);

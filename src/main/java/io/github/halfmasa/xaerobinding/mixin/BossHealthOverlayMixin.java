@@ -126,7 +126,11 @@ public abstract class BossHealthOverlayMixin
             var name = bar.getName();
             boolean clipped = this.minecraft.font.width(name) > nameWidth;
             this.minecraft.font.substrByWidth(name, Math.max(0, nameWidth - (clipped ? this.minecraft.font.width("…") : 0)))
+                    //#if MC >= 26.4
+                    //$$ .visit((style,text) -> { label.append(Component.literal(text).withStyle(style)); return java.util.Optional.empty(); }, null, net.minecraft.network.chat.Style.EMPTY);
+                    //#else
                     .visit((style,text) -> { label.append(Component.literal(text).withStyle(style)); return java.util.Optional.empty(); }, net.minecraft.network.chat.Style.EMPTY);
+                    //#endif
             if (clipped) label.append("…");
             label.append(suffix);
             graphics.fill(x - 2, y - 1, x + width + 2, y + this.minecraft.font.lineHeight + 4, 0x88000000);

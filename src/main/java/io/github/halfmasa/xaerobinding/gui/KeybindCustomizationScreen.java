@@ -1,5 +1,6 @@
 package io.github.halfmasa.xaerobinding.gui;
 
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -78,7 +79,7 @@ public final class KeybindCustomizationScreen extends GuiBase
                     StringUtils.translate(data.hideCategory
                             ? TRANSLATION_PREFIX + "category_hidden"
                             : TRANSLATION_PREFIX + "category_shown"));
-            this.addButton(hide, (button, mouseButton) -> {
+            this.addButton(hide, (IButtonActionListener) (button, mouseButton) -> {
                 data.hideCategory = !data.hideCategory;
                 this.store.save();
                 this.initGui();
@@ -88,7 +89,7 @@ public final class KeybindCustomizationScreen extends GuiBase
             ButtonGeneric context = new ButtonGeneric(
                     contextX, y, 82, 20,
                     StringUtils.translate(data.activationContext.translationKey()));
-            this.addButton(context, (button, mouseButton) -> {
+            this.addButton(context, (IButtonActionListener) (button, mouseButton) -> {
                 data.activationContext = data.activationContext.next();
                 this.store.save();
                 this.initGui();
@@ -118,7 +119,7 @@ public final class KeybindCustomizationScreen extends GuiBase
             int resetX = colorX + 76;
             this.addButton(new ButtonGeneric(resetX, y, 52, 20,
                     StringUtils.translate(TRANSLATION_PREFIX + "reset")),
-                    (button, mouseButton) -> {
+                    (IButtonActionListener) (button, mouseButton) -> {
                         this.store.reset(mapping);
                         this.initGui();
                     });
@@ -128,7 +129,7 @@ public final class KeybindCustomizationScreen extends GuiBase
         int bottom = this.getScreenHeight() - 28;
         this.addButton(new ButtonGeneric(10, bottom, 74, 20,
                 StringUtils.translate(TRANSLATION_PREFIX + "previous")),
-                (button, mouseButton) -> {
+                (IButtonActionListener) (button, mouseButton) -> {
                     if (this.page > 0)
                     {
                         this.page--;
@@ -137,7 +138,7 @@ public final class KeybindCustomizationScreen extends GuiBase
                 });
         this.addButton(new ButtonGeneric(88, bottom, 74, 20,
                 StringUtils.translate(TRANSLATION_PREFIX + "next")),
-                (button, mouseButton) -> {
+                (IButtonActionListener) (button, mouseButton) -> {
                     if (this.page + 1 < pageCount)
                     {
                         this.page++;
@@ -146,23 +147,32 @@ public final class KeybindCustomizationScreen extends GuiBase
                 });
         this.addButton(new ButtonGeneric(168, bottom, 86, 20,
                 StringUtils.translate(TRANSLATION_PREFIX + "reload")),
-                (button, mouseButton) -> {
+                (IButtonActionListener) (button, mouseButton) -> {
                     this.store.reload();
                     this.initGui();
                 });
         this.addButton(new ButtonGeneric(262, bottom, 86, 20,
                 StringUtils.translate(TRANSLATION_PREFIX + "browse")),
-                (button, mouseButton) -> GuiBase.openGui(new KeymapBrowserScreen()));
+                (IButtonActionListener) (button, mouseButton) -> GuiBase.openGui(new KeymapBrowserScreen()));
     }
 
     //#if MC >= 1.21.11
     @Override
+    //#if MC >= 26.4
+    //$$ protected void drawContents(GuiContext graphics)
+    //#else
     protected void drawContents(GuiContext graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#else
     //$$ @Override
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float partialTick = graphics.partialTicks();
+        //#endif
         for (Row row : this.rows)
         {
             String label = net.minecraft.network.chat.Component.translatable(row.mapping.getName()).getString();

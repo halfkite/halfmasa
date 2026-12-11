@@ -83,12 +83,23 @@ public final class ServerFolderScreen extends Screen {
         button("gui.cancel", height - 40, this::onClose);
     }
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @Override public void extractRenderState(GuiGraphicsExtractor g) {
+    //$$     int mouseX = g.mouseX();
+    //$$     int mouseY = g.mouseY();
+    //$$     float delta = g.partialTicks();
+    //#else
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+    //#endif
     //#else
     //$$ @Override public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
     //#endif
         //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ super.extractRenderState(g);
+        //#else
         super.extractRenderState(g, mouseX, mouseY, delta);
+        //#endif
         //#else
         //$$ super.render(g, mouseX, mouseY, delta);
         //#endif

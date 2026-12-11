@@ -1,4 +1,4 @@
-//#if MC >= 1.21.11
+//#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.mixin.advancement;
 
 import io.github.halfmasa.xaerobinding.feature.advancement.AdvancementDetailPanel;
@@ -13,7 +13,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.advancements.AdvancementTab;
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
+//#if MC >= 1.21.10
 import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -105,24 +107,32 @@ public abstract class AdvancementScreenDetailsMixin extends Screen {
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 1)
+    //#if MC >= 1.21.10
     private void halfmasa$handlePanelClick(MouseButtonEvent event, boolean doubleClick,
                                            CallbackInfoReturnable<Boolean> cir) {
+        double x = event.x();
+        double y = event.y();
+        int button = event.button();
+    //#else
+    //$$ private void halfmasa$handlePanelClick(double x, double y, int button,
+    //$$                                        CallbackInfoReturnable<Boolean> cir) {
+    //#endif
         if (!AdvancementOptions.details((AdvancementsScreen) (Object) this)) {
             return;
         }
 
-        if (halfmasa$panel.contains(event.x(), event.y())) {
-            if (event.button() == 1) {
-                String target = halfmasa$panel.copyTarget(event.x(), event.y());
+        if (halfmasa$panel.contains(x, y)) {
+            if (button == 1) {
+                String target = halfmasa$panel.copyTarget(x, y);
                 if (target != null) {
                     minecraft.keyboardHandler.setClipboard(target);
                 }
-            } else if (event.button() == 0) {
+            } else if (button == 0) {
                 halfmasa$pinned = halfmasa$pinned == halfmasa$shown ? null : halfmasa$shown;
             }
             cir.setReturnValue(true);
-        } else if (event.button() == 0) {
-            AdvancementWidget hovered = halfmasa$hoveredWidget(event.x(), event.y());
+        } else if (button == 0) {
+            AdvancementWidget hovered = halfmasa$hoveredWidget(x, y);
             halfmasa$pinned = halfmasa$pinned == hovered ? null : hovered;
         }
     }

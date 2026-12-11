@@ -48,12 +48,20 @@ public final class AutoLoggerSubscription implements IClientTickHandler {
         switch (phase) {
             case DELAY -> {
                 if (tick < due) return;
+                //#if MC >= 26.4
+                //$$ if (!validCommand(now, "log")) {
+                //#else
                 var log = now.getCommands().getRoot().getChild("log");
                 if (log == null || log.getCommand() == null) {
+                //#endif
                     if (tick >= deadline) fail(c, "no_command");
                     return;
                 }
+                //#if MC >= 26.4
+                //$$ if (reset && !validCommand(now, "log clear")) {
+                //#else
                 if (reset && (log.getChild("clear") == null || log.getChild("clear").getCommand() == null)) {
+                //#endif
                     fail(c, "no_command"); return;
                 }
                 phase = Phase.LIST; deadline = tick + RESPONSE_TIMEOUT; header = false;
@@ -107,7 +115,15 @@ public final class AutoLoggerSubscription implements IClientTickHandler {
         } else { phase = Phase.SEND; due = tick + interval; }
     }
     private boolean validCommand(String command) {
+        return validCommand(connection, command);
+    }
+
+    private static boolean validCommand(ClientPacketListener connection, String command) {
+        //#if MC >= 26.4
+        //$$ var parsed = connection.commandSuggestions().parse(command, connection.getSuggestionsProvider()).parseResults();
+        //#else
         var parsed = connection.getCommands().parse(command, connection.getSuggestionsProvider());
+        //#endif
         return !parsed.getReader().canRead() && parsed.getExceptions().isEmpty()
                 && parsed.getContext().getCommand() != null;
     }
@@ -156,9 +172,13 @@ public final class AutoLoggerSubscription implements IClientTickHandler {
         ClientPacketListener current = client.getConnection();
         if (current == null || client.player == null || client.level == null) return false;
         if (phase != Phase.IDLE && connection == current) return false;
+        //#if MC >= 26.4
+        //$$ if (!validCommand(current, "log clear")) {
+        //#else
         var log = current.getCommands().getRoot().getChild("log");
         var clear = log == null ? null : log.getChild("clear");
         if (clear == null || clear.getCommand() == null) {
+        //#endif
             notice(client, "no_command");
             return false;
         }

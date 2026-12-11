@@ -24,11 +24,19 @@ public final class ClassicModsButton extends Button
     public void refreshState()
     {
         this.active = original.active;
+        //#if MC >= 26.4
+        //$$ this.setVisible(original.isVisible());
+        //#else
         this.visible = original.visible;
+        //#endif
     }
     //#if MC >= 26.0
     @Override
+    //#if MC >= 26.4
+    //$$ protected void extractContents(GuiGraphicsExtractor graphics)
+    //#else
     protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta)
+    //#endif
     {
         this.extractDefaultSprite(graphics);
         this.extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));

@@ -209,8 +209,14 @@ public final class ImeService implements IClientTickHandler
 
         if (master && this.mode == Mode.TEMPORARY && this.temporaryCommitted && client.mouseHandler != null)
         {
+            //#if MC >= 26.4
+            //$$ var mouse = (io.github.halfmasa.xaerobinding.mixin.AutoOpenChatMouseAccessor) client.mouseHandler;
+            //$$ double mouseX = mouse.halfmasa$getX();
+            //$$ double mouseY = mouse.halfmasa$getY();
+            //#else
             double mouseX = client.mouseHandler.xpos();
             double mouseY = client.mouseHandler.ypos();
+            //#endif
             if (mouseX != this.previousMouseX || mouseY != this.previousMouseY)
             {
                 this.mode = Mode.DISABLED;

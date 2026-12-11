@@ -1,6 +1,7 @@
 //#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.favorites;
 
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import fi.dy.masa.malilib.config.IConfigBase;
 import fi.dy.masa.malilib.gui.GuiConfigsBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
@@ -44,7 +45,7 @@ public final class MasaFavoriteButton extends ButtonGeneric
         this.config = config;
         this.mod = host.getModId();
         this.updateLabel();
-        this.setActionListener((button, mouse) -> {
+        this.setActionListener((IButtonActionListener) (button, mouse) -> {
             if (mouse != LEFT_MOUSE) return;
             var entry = MasaConfigCatalog.lookup(config);
             if (entry == null)
@@ -89,13 +90,21 @@ public final class MasaFavoriteButton extends ButtonGeneric
 
     @Override
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ public void render(GuiContext context, boolean selected)
+    //#else
     public void render(GuiContext context, int mouseX, int mouseY, boolean selected)
+    //#endif
     //#elseif MC >= 1.21.8
     //$$ public void render(GuiGraphics context, int mouseX, int mouseY, boolean selected)
     //#else
     //$$ public void render(int mouseX,int mouseY,boolean selected,GuiGraphics context)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = context.mouseX();
+        //$$ int mouseY = context.mouseY();
+        //#endif
         boolean favorite = this.updateLabel();
         int color = (favorite ? Configs.MASA_FAVORITES_STAR_COLOR : Configs.MASA_FAVORITES_EMPTY_STAR_COLOR).getIntegerValue();
         String glyph = favorite ? "★" : "☆";

@@ -130,13 +130,26 @@ public final class WorldFolderScreen extends Screen
     }
 
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @Override public void extractRenderState(GuiGraphicsExtractor graphics)
+    //#else
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#else
     //$$ @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+            //#if MC >= 26.4
+            //$$ int mouseX = graphics.mouseX();
+            //$$ int mouseY = graphics.mouseY();
+            //$$ float partialTick = graphics.partialTicks();
+            //#endif
         //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ super.extractRenderState(graphics);
+        //#else
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        //#endif
         //#else
         //$$ super.render(graphics, mouseX, mouseY, partialTick);
         //#endif
@@ -204,13 +217,21 @@ public final class WorldFolderScreen extends Screen
         }
 
         //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ @Override public void extractRenderState(GuiGraphicsExtractor graphics)
+        //#else
         @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+        //#endif
         //#else
         //$$ @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
         //#endif
         {
             //#if MC >= 26.1
+            //#if MC >= 26.4
+            //$$ super.extractRenderState(graphics);
+            //#else
             super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            //#endif
             //#else
             //$$ super.render(graphics, mouseX, mouseY, partialTick);
             //#endif

@@ -18,8 +18,11 @@
     "DragonFightBossEventAccessor"
   ],
   "client": [
-    //#if MC >= 1.21.11
+    //#if MC >= 1.21.1
     "guiopacity.ContainerPanelOpacityMixin",
+    //#if MC < 1.21.3
+    //$$ "guiopacity.MerchantPanelOpacityMixin",
+    //#endif
     "guiopacity.CreativeTabOpacityMixin",
     "guiopacity.ContainerBackdropOpacityMixin",
     "advancement.AdvancementScreenDetailsMixin",

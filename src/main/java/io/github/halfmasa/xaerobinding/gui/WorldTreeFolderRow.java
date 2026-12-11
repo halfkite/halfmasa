@@ -39,7 +39,11 @@ public final class WorldTreeFolderRow extends WorldSelectionList.Entry
     public String folder() { return this.folder; }
 
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @Override public void extractContent(GuiGraphicsExtractor graphics, boolean hovered)
+    //#else
     @Override public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float delta)
+    //#endif
 //#elseif MC >= 1.21.10
     //$$ @Override public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float delta)
 //#else
@@ -47,6 +51,11 @@ public final class WorldTreeFolderRow extends WorldSelectionList.Entry
     //$$         int rowHeight, int mouseX, int mouseY, boolean hovered, float delta)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float delta = graphics.partialTicks();
+        //#endif
         var font = Minecraft.getInstance().font;
         //#if MC >= 1.21.10
         int left = getContentX() + (this.folder == null ? 6 : 18);

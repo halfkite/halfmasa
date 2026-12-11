@@ -18,6 +18,14 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(FoodProperties.class)
 public abstract class SilentFoodNutritionMixin
 {
+    //#if MC >= 26.4
+    //$$ @WrapOperation(method = "onConsume", at = @At(value = "INVOKE", target =
+    //$$         "Lnet/minecraft/world/entity/player/Player;playSound(Lnet/minecraft/sounds/SoundEvent;FF)V"))
+    //$$ private void halfmasa$silentNutrition(net.minecraft.world.entity.player.Player consumer,
+    //$$         SoundEvent sound, float volume, float pitch, Operation<Void> original) {
+    //$$     if (!SilentFoodTransaction.isSilent(consumer)) original.call(consumer, sound, volume, pitch);
+    //$$ }
+    //#else
     @WrapOperation(method = "onConsume", at = @At(value = "INVOKE", target =
             //#if MC >= 1.21.5
             "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
@@ -34,6 +42,7 @@ public abstract class SilentFoodNutritionMixin
     {
         if (!SilentFoodTransaction.isSilent(consumer)) original.call(level, excluded, x, y, z, sound, category, volume, pitch);
     }
+    //#endif
 }
 //#else
 //$$ @Mixin(net.minecraft.world.entity.player.Player.class)

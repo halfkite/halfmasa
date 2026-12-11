@@ -37,6 +37,47 @@ public final class FluidFlowPreview {
     private FluidFlowPreview() {}
     private static final Direction[] SIDES={Direction.NORTH,Direction.SOUTH,Direction.WEST,Direction.EAST};
     private static final int MAX_CELLS=1024, MAX_WORK=100000;
+    private static boolean sameFluid(FlowingFluid type, FluidState state) {
+        //#if MC >= 26.4
+        //$$ return type == state.getType();
+        //#else
+        return type.isSame(state.getType());
+        //#endif
+    }
+
+    private static boolean isFalling(FluidState state) {
+        //#if MC >= 26.4
+        //$$ return state.isFalling();
+        //#else
+        return state.getValue(FlowingFluid.FALLING);
+        //#endif
+    }
+
+    private static FluidState source(FlowingFluid fluid) {
+        //#if MC >= 26.4
+        //$$ return fluid.getSource();
+        //#else
+        return fluid.getSource(false);
+        //#endif
+    }
+
+    private static FluidState flowing(FlowingFluid fluid, int amount, boolean falling) {
+        //#if MC >= 26.4
+        //$$ return fluid.getFlowing(falling ? 8 : amount);
+        //#else
+        return fluid.getFlowing(amount, falling);
+        //#endif
+    }
+
+    private static boolean canContain(LiquidBlockContainer container, net.minecraft.world.entity.player.Player player,
+                                      ClientLevel world, BlockPos pos, BlockState state, FlowingFluid fluid) {
+        //#if MC >= 26.4
+        //$$ return container.canPlaceLiquid(player, world, pos, state, source(fluid));
+        //#else
+        return container.canPlaceLiquid(player, world, pos, state, fluid);
+        //#endif
+    }
+
     private record Cell(FluidState fluid, boolean contained) {}
     private record Key(ClientLevel world,BlockPos pos,int radius,int depth,boolean contained, Kind kind,
                        int dropOff, int slopeDistance, boolean sourceConversion) {}
@@ -73,7 +114,7 @@ public final class FluidFlowPreview {
         boolean contained = !target.canBeReplaced(kind.fluid()) && target.getBlock() instanceof LiquidBlockContainer
                 && canEmptyAt(player, world, source, kind);
         FluidState oldFluid = target.getFluidState();
-        boolean sameSource = oldFluid.isSource() && kind.fluid().isSame(oldFluid.getType());
+        boolean sameSource = oldFluid.isSource() && sameFluid(kind.fluid(), oldFluid);
         //#if MC >= 1.21.11
         boolean evaporates = world.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, source);
         //#else
@@ -111,9 +152,9 @@ public final class FluidFlowPreview {
         int alpha=Math.round(kind.opacity()*2.55f);
         for(var entry:cached.cells().entrySet()){
             var p=entry.getKey();var c=entry.getValue();
-            boolean falling = c.fluid().getValue(FlowingFluid.FALLING);
+            boolean falling = isFalling(c.fluid());
             boolean sameAbove = cached.cells().containsKey(p.above())
-                    || kind.fluid().isSame(world.getFluidState(p.above()).getType());
+                    || sameFluid(kind.fluid(), world.getFluidState(p.above()));
             double height = falling || sameAbove ? 1 : c.fluid().getOwnHeight();
             int color=kind.color(c.fluid().isSource(),falling);
             // Waterlogged geometry is indicated by outline, not a solid filled cube.
@@ -154,7 +195,7 @@ public final class FluidFlowPreview {
         BlockState state = world.getBlockState(pos);
         return state.isAir() || state.canBeReplaced(kind.fluid())
                 || state.getBlock() instanceof LiquidBlockContainer container
-                && container.canPlaceLiquid(player, world, pos, state, kind.fluid());
+                && canContain(container, player, world, pos, state, kind.fluid());
     }
 
     private static Prediction predict(Key key) {
@@ -213,7 +254,7 @@ public final class FluidFlowPreview {
         }
 
         boolean sameKind(FluidState fluid) {
-            return key.kind().fluid().isSame(fluid.getType());
+            return sameFluid(key.kind().fluid(), fluid);
         }
 
         BlockState blockAt(BlockPos pos) {
@@ -247,13 +288,17 @@ public final class FluidFlowPreview {
             if (!other.isEmpty() && !sameKind(other)) { truncated = true; return false; }
             if (other.isSource()) return false;
             //#if MC >= 1.21.3
+            //#if MC >= 26.4
+            //$$ if (!PlacementPreviewFluidInvoker.halfmasa$hold(key.world(), to, target, source(key.kind().fluid()))) return false;
+            //#else
             if (!PlacementPreviewFluidInvoker.halfmasa$hold(key.world(), to, target, key.kind().fluid())) return false;
+            //#endif
             //#else
             //$$ if (!((PlacementPreviewFluidInvoker) key.kind().fluid()).halfmasa$hold(key.world(), to, target, key.kind().fluid())) return false;
             //#endif
             if (target.getBlock() instanceof LiquidBlockContainer container
                     && (key.kind() != Kind.WATER || !target.hasProperty(BlockStateProperties.WATERLOGGED)
-                    || !container.canPlaceLiquid(null, key.world(), to, target, key.kind().fluid()))) return false;
+                    || !canContain(container, null, key.world(), to, target, key.kind().fluid()))) return false;
             if (!inBounds(to)) { truncated = true; return false; }
             return true;
         }
@@ -266,7 +311,7 @@ public final class FluidFlowPreview {
             Cell old = cell(pos);
             if (old != null && (old.fluid().isSource() || !fluid.isSource()
                     && old.fluid().getAmount() >= fluid.getAmount()
-                    && (!fluid.getValue(FlowingFluid.FALLING) || old.fluid().getValue(FlowingFluid.FALLING)))) return;
+                    && (!isFalling(fluid) || isFalling(old.fluid())))) return;
             if (!cells.containsKey(pos) && cells.size() >= MAX_CELLS) { truncated = true; return; }
             cells.put(pos, new Cell(fluid, contained));
             enqueue(pos);
@@ -288,13 +333,13 @@ public final class FluidFlowPreview {
                 var below = pos.below();
                 Cell floor = cell(below);
                 if (valid(key.world(), below) && (blockAt(below).isSolid() || floor != null && floor.fluid().isSource())) {
-                    return type.getSource(false);
+                    return source(type);
                 }
             }
             var above = pos.above();
-            if (cell(above) != null && wallOpen(pos, Direction.UP, target, blockAt(above))) return type.getFlowing(8, true);
+            if (cell(above) != null && wallOpen(pos, Direction.UP, target, blockAt(above))) return flowing(type, 8, true);
             int amount = strongest - key.dropOff();
-            return amount > 0 ? type.getFlowing(amount, false) : Fluids.EMPTY.defaultFluidState();
+            return amount > 0 ? flowing(type, amount, false) : Fluids.EMPTY.defaultFluidState();
         }
 
         void spread(BlockPos pos) {
@@ -314,7 +359,7 @@ public final class FluidFlowPreview {
                 Cell below = cell(pos.below());
                 if (below != null && wallOpen(pos, Direction.DOWN, blockAt(pos), blockAt(pos.below()))) return;
             }
-            int amount = current.getValue(FlowingFluid.FALLING) ? 7 : current.getAmount() - key.dropOff();
+            int amount = isFalling(current) ? 7 : current.getAmount() - key.dropOff();
             if (amount <= 0) return;
             int best = Integer.MAX_VALUE;
             var scores = new EnumMap<Direction, Integer>(Direction.class);
@@ -335,7 +380,7 @@ public final class FluidFlowPreview {
         void fill(BlockPos pos, FluidState fluid) {
             if (fluid.isEmpty()) return;
             boolean contained = actual(pos).getBlock() instanceof LiquidBlockContainer;
-            offer(pos, contained ? key.kind().fluid().getSource(false) : fluid, contained);
+            offer(pos, contained ? source(key.kind().fluid()) : fluid, contained);
         }
         // Shortest horizontal route to a drop, using the current fluid slope-search limit.
         int slope(BlockPos start,Direction cameFrom){
@@ -346,7 +391,7 @@ public final class FluidFlowPreview {
             return Integer.MAX_VALUE;
         }
         void run(boolean place) {
-            if (place) offer(key.pos(), key.kind().fluid().getSource(false), key.contained());
+            if (place) offer(key.pos(), source(key.kind().fluid()), key.contained());
             else if (cell(key.pos()) != null) enqueue(key.pos());
             for (Direction direction : Direction.values()) {
                 var neighbor = key.pos().relative(direction);

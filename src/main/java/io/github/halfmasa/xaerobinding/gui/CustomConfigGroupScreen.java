@@ -1,5 +1,6 @@
 package io.github.halfmasa.xaerobinding.gui;
 
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -96,7 +97,7 @@ public final class CustomConfigGroupScreen extends GuiBase
         tweakerooSource.setEnabled(CustomConfigSources.isTweakerooAvailable());
         this.addButton(new ButtonGeneric(256, 28, 92, 20,
                 StringUtils.translate("halfmasa.gui.custom_groups.create")),
-                (button, mouseButton) -> this.createGroup());
+                (IButtonActionListener) (button, mouseButton) -> this.createGroup());
 
         int listBottom = this.getScreenHeight() - BOTTOM_MARGIN;
         for (int index = 0; index < this.rows.size(); index++)
@@ -119,14 +120,14 @@ public final class CustomConfigGroupScreen extends GuiBase
 
         this.addButton(new ButtonGeneric(10, this.getScreenHeight() - 26, 82, 20,
                 StringUtils.translate("halfmasa.gui.custom_groups.done")),
-                (button, mouseButton) -> this.onClose());
+                (IButtonActionListener) (button, mouseButton) -> this.onClose());
     }
 
     private ButtonGeneric addSourceButton(int x, String source, String translationKey)
     {
         ButtonGeneric button = new ButtonGeneric(x, 28, 84, 20, StringUtils.translate(translationKey));
         button.setEnabled(!source.equals(this.sourceFilter));
-        this.addButton(button, (clicked, mouseButton) -> {
+        this.addButton(button, (IButtonActionListener) (clicked, mouseButton) -> {
             ConfigScrollMemory.saveCustomGroupEditor(this.sourceFilter, this.scrollOffset);
             this.sourceFilter = source;
             this.scrollOffset = ConfigScrollMemory.restoreCustomGroupEditor(source);
@@ -177,7 +178,7 @@ public final class CustomConfigGroupScreen extends GuiBase
         this.addButton(new ButtonGeneric(mainX, y + 2, 164, 20,
                 this.trimButtonText(StringUtils.translate("halfmasa.gui.custom_groups.main", mainName), 164),
                 StringUtils.translate("halfmasa.gui.custom_groups.choose_main")),
-                (button, mouseButton) -> this.openChoice(groupId, true));
+                (IButtonActionListener) (button, mouseButton) -> this.openChoice(groupId, true));
         this.addSmallButton(plusX, y + 2, "+", "halfmasa.gui.custom_groups.add_child",
                 () -> this.openChoice(groupId, false));
         boolean hasMain = group != null && group.mainConfig != null && !group.mainConfig.isBlank();
@@ -218,7 +219,7 @@ public final class CustomConfigGroupScreen extends GuiBase
     {
         ButtonGeneric button = new ButtonGeneric(x, y, 18, 20, label,
                 StringUtils.translate(tooltipKey));
-        this.addButton(button, (clicked, mouseButton) -> action.run());
+        this.addButton(button, (IButtonActionListener) (clicked, mouseButton) -> action.run());
     }
 
     private void createGroup()
@@ -442,12 +443,21 @@ public final class CustomConfigGroupScreen extends GuiBase
 
     //#if MC >= 1.21.11
     @Override
+    //#if MC >= 26.4
+    //$$ protected void drawContents(GuiContext graphics)
+    //#else
     protected void drawContents(GuiContext graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#else
     //$$ @Override
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float partialTick = graphics.partialTicks();
+        //#endif
         this.drawString(graphics, StringUtils.translate("halfmasa.gui.custom_groups.new_name"), 10, 18,
                 0xFFE0E0E0);
         this.drawString(graphics, StringUtils.translate("halfmasa.gui.custom_groups.drag_hint"), 10, 53,
@@ -700,11 +710,11 @@ public final class CustomConfigGroupScreen extends GuiBase
                 this.addButton(new ButtonGeneric(10, top + index * 22,
                         this.getScreenWidth() - 20, 20,
                         this.mc.font.plainSubstrByWidth(label, this.getScreenWidth() - 32)),
-                        (button, mouseButton) -> this.select(candidate));
+                        (IButtonActionListener) (button, mouseButton) -> this.select(candidate));
             }
             this.addButton(new ButtonGeneric(10, this.getScreenHeight() - 26, 82, 20,
                     StringUtils.translate("halfmasa.gui.custom_groups.done")),
-                    (button, mouseButton) -> this.onClose());
+                    (IButtonActionListener) (button, mouseButton) -> this.onClose());
         }
 
         private void select(CustomConfigSources.Candidate candidate)
@@ -780,11 +790,11 @@ public final class CustomConfigGroupScreen extends GuiBase
             this.addTextField(this.newGroupName, field -> true);
             this.addButton(new ButtonGeneric(10 + nameWidth + 4, 28, createButtonWidth, 20,
                     StringUtils.translate("halfmasa.gui.custom_groups.create")),
-                    (button, mouseButton) -> this.createEmpty());
+                    (IButtonActionListener) (button, mouseButton) -> this.createEmpty());
             this.addButton(new ButtonGeneric(10 + nameWidth + 4 + createButtonWidth + 4, 28,
                     createMainButtonWidth, 20,
                     StringUtils.translate("halfmasa.gui.custom_groups.create_and_add")),
-                    (button, mouseButton) -> this.createAndAdd());
+                    (IButtonActionListener) (button, mouseButton) -> this.createAndAdd());
             this.choices.clear();
             for (CustomConfigGroupStore.Group group : this.store.getGroups())
             {
@@ -811,17 +821,17 @@ public final class CustomConfigGroupScreen extends GuiBase
                         this.getScreenWidth() - 20,
                         20,
                         this.mc.font.plainSubstrByWidth(label, this.getScreenWidth() - 32)),
-                        (button, mouseButton) -> this.select(group));
+                        (IButtonActionListener) (button, mouseButton) -> this.select(group));
             }
             if (this.choices.isEmpty())
             {
                 this.addButton(new ButtonGeneric(10, top, this.getScreenWidth() - 20, 20,
                         StringUtils.translate("halfmasa.gui.custom_groups.no_groups")),
-                        (button, mouseButton) -> {});
+                        (IButtonActionListener) (button, mouseButton) -> {});
             }
             this.addButton(new ButtonGeneric(10, this.getScreenHeight() - 26, 82, 20,
                     StringUtils.translate("halfmasa.gui.custom_groups.done")),
-                    (button, mouseButton) -> this.onClose());
+                    (IButtonActionListener) (button, mouseButton) -> this.onClose());
         }
 
         private void select(CustomConfigGroupStore.Group group)
@@ -867,12 +877,21 @@ public final class CustomConfigGroupScreen extends GuiBase
 
         //#if MC >= 1.21.11
         @Override
+        //#if MC >= 26.4
+        //$$ protected void drawContents(GuiContext graphics)
+        //#else
         protected void drawContents(GuiContext graphics, int mouseX, int mouseY, float partialTick)
+        //#endif
         //#else
         //$$ @Override
         //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
         //#endif
         {
+            //#if MC >= 26.4
+            //$$ int mouseX = graphics.mouseX();
+            //$$ int mouseY = graphics.mouseY();
+            //$$ float partialTick = graphics.partialTicks();
+            //#endif
             this.drawString(graphics, StringUtils.translate("halfmasa.gui.custom_groups.new_name"), 10, 18,
                     0xFFE0E0E0);
         }

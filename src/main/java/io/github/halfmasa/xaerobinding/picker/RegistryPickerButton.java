@@ -19,15 +19,27 @@ public final class RegistryPickerButton extends ButtonGeneric
 
     @Override
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ public void render(GuiContext graphics, boolean selected)
+    //#else
     public void render(GuiContext graphics, int mouseX, int mouseY, boolean selected)
+    //#endif
     //#elseif MC >= 1.21.8
     //$$ public void render(GuiGraphics graphics, int mouseX, int mouseY, boolean selected)
     //#else
     //$$ public void render(int mouseX, int mouseY, boolean selected, GuiGraphics graphics)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //#endif
         //#if MC >= 1.21.8
+        //#if MC >= 26.4
+        //$$ super.render(graphics, selected);
+        //#else
         super.render(graphics, mouseX, mouseY, selected);
+        //#endif
         //#else
         //$$ super.render(mouseX, mouseY, selected, graphics);
         //#endif

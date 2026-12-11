@@ -11,7 +11,12 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(value = WidgetListBase.class, remap = false)
 public interface RegistryPickerVisibleRowsAccessor
 {
-    @Accessor("listWidgets") List<? extends WidgetListEntryBase<?>> halfmasa$pickerRows();
+    //#if MC >= 26.4
+    //$$ @Accessor("activeListWidgets")
+    //#else
+    @Accessor("listWidgets")
+    //#endif
+    List<? extends WidgetListEntryBase<?>> halfmasa$pickerRows();
     @Accessor("lastScrollbarPosition") void halfmasa$setPickerScroll(int value);
     @Invoker("reCreateListEntryWidgets") void halfmasa$rebuildPickerRows();
 }

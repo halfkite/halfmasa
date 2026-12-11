@@ -1,6 +1,7 @@
 package io.github.halfmasa.xaerobinding.gui;
 
 //#if MC >= 1.21.1
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -109,7 +110,7 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
         int visible = this.visibleRows();
         this.scroll = Math.max(0, Math.min(this.scroll, Math.max(0, this.drafts.size() - visible)));
         this.addButton(new ButtonGeneric(x, 30, 90, 20,
-                Component.translatable("halfmasa.entity_glow.add").getString()), (button, mouseButton) -> {
+                Component.translatable("halfmasa.entity_glow.add").getString()), (IButtonActionListener) (button, mouseButton) -> {
                     this.drafts.add(new Draft(this.blockRules
                             ? EntityGlowRule.TargetType.BLOCK : EntityGlowRule.TargetType.ENTITY));
                     this.scroll = Math.max(0, this.drafts.size() - this.visibleRows());
@@ -122,10 +123,10 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
         }
         this.addButton(new ButtonGeneric(this.width / 2 - 105, this.height - 28, 100, 20,
                 Component.translatable("halfmasa.entity_glow.save").getString()),
-                (button, mouseButton) -> this.save());
+                (IButtonActionListener) (button, mouseButton) -> this.save());
         this.addButton(new ButtonGeneric(this.width / 2 + 5, this.height - 28, 100, 20,
                 Component.translatable("halfmasa.entity_glow.cancel").getString()),
-                (button, mouseButton) -> this.onClose());
+                (IButtonActionListener) (button, mouseButton) -> this.onClose());
     }
 
     private void addRow(Draft draft, int x, int y)
@@ -143,7 +144,7 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
 
         this.addButton(new ButtonGeneric(x, y, toggleWidth, 20,
                 Component.translatable(draft.enabled ? "halfmasa.entity_glow.enabled"
-                        : "halfmasa.entity_glow.disabled").getString()), (button, mouseButton) -> {
+                        : "halfmasa.entity_glow.disabled").getString()), (IButtonActionListener) (button, mouseButton) -> {
                     draft.enabled = !draft.enabled;
                     button.setDisplayString(Component.translatable(draft.enabled
                             ? "halfmasa.entity_glow.enabled" : "halfmasa.entity_glow.disabled").getString());
@@ -156,7 +157,7 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
         if (!this.blockRules)
         {
             this.addButton(new ButtonGeneric(typeX, y, typeWidth, 20,
-                    this.typeLabel(draft.type).getString()), (button, mouseButton) -> {
+                    this.typeLabel(draft.type).getString()), (IButtonActionListener) (button, mouseButton) -> {
                         draft.type = draft.type == EntityGlowRule.TargetType.ENTITY
                                 ? EntityGlowRule.TargetType.ITEM : EntityGlowRule.TargetType.ENTITY;
                         draft.idText = "";
@@ -193,7 +194,7 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
                 //#endif
                 new ButtonGeneric(pickerX, fieldsY, pickerWidth, 20,
                         Component.translatable("halfmasa.entity_glow.search").getString()),
-                (button, mouseButton) -> this.openTargetPicker(draft));
+                (IButtonActionListener) (button, mouseButton) -> this.openTargetPicker(draft));
 
         int hexX = this.tiny() ? x : pickerX + pickerWidth + gap;
         int colorY = this.tiny() ? y + 46 : fieldsY;
@@ -223,13 +224,13 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
         int resetX = indicatorX + indicatorWidth + gap;
         this.addButton(new ButtonGeneric(resetX, colorY, colorResetWidth, 20,
                 Component.translatable("halfmasa.entity_glow.reset_color").getString()),
-                (button, mouseButton) -> {
+                (IButtonActionListener) (button, mouseButton) -> {
                     draft.color.resetToDefault();
                     draft.colorText = draft.color.getStringValue();
                     this.needsRebuild = true;
                 });
         int deleteX = this.compact() ? x + contentWidth - deleteWidth : resetX + colorResetWidth + gap;
-        this.addButton(new ButtonGeneric(deleteX, y, deleteWidth, 20, "−"), (button, mouseButton) -> {
+        this.addButton(new ButtonGeneric(deleteX, y, deleteWidth, 20, "−"), (IButtonActionListener) (button, mouseButton) -> {
             this.drafts.removeIf(row -> row.key.equals(draft.key));
             this.needsRebuild = true;
         });
@@ -319,20 +320,33 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
 
     @Override
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ public void extractRenderState(GuiGraphicsExtractor graphics)
+    //#else
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#elseif MC >= 1.21.11
     //$$ protected void drawContents(GuiContext graphics, int mouseX, int mouseY, float partialTick)
     //#else
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float partialTick = graphics.partialTicks();
+        //#endif
         if (this.needsRebuild)
         {
             this.initGui();
             this.needsRebuild = false;
         }
         //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ super.extractRenderState(graphics);
+        //#else
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        //#endif
         //#else
         //$$ super.drawContents(graphics, mouseX, mouseY, partialTick);
         //#endif

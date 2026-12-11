@@ -1,5 +1,6 @@
 package io.github.halfmasa.xaerobinding.gui;
 
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -214,7 +215,7 @@ public final class KeybindDetailScreen extends GuiBase
                 StringUtils.translate(this.draftRequireKeyOrder
                         ? "halfmasa.gui.keybind_detail.order_required"
                         : "halfmasa.gui.keybind_detail.order_any")),
-                (button, mouseButton) -> {
+                (IButtonActionListener) (button, mouseButton) -> {
                     this.draftRequireKeyOrder = !this.draftRequireKeyOrder;
                     this.initGui();
                 });
@@ -223,22 +224,22 @@ public final class KeybindDetailScreen extends GuiBase
             this.addButton(new ButtonGeneric(x, this.controlY, 94, 20,
                     StringUtils.translate(this.capturing ? "halfmasa.gui.keybind_detail.capturing"
                             : "halfmasa.gui.keybind_detail.change_key")),
-                    (button, mouseButton) -> this.beginCapture());
+                    (IButtonActionListener) (button, mouseButton) -> this.beginCapture());
             this.addButton(new ButtonGeneric(x + 98, this.controlY, 94, 20,
                     StringUtils.translate("halfmasa.gui.keybind_detail.clear_key")),
-                    (button, mouseButton) -> this.clearDraftKey());
+                    (IButtonActionListener) (button, mouseButton) -> this.clearDraftKey());
             this.addButton(new ButtonGeneric(x + 196, this.controlY, 124, 20,
                     StringUtils.translate("halfmasa.gui.keybind_detail.reset_key")),
-                    (button, mouseButton) -> this.resetDraftKey());
+                    (IButtonActionListener) (button, mouseButton) -> this.resetDraftKey());
         }
         else
         {
             this.addButton(new ButtonGeneric(x, this.controlY, 94, 20,
                     StringUtils.translate("halfmasa.gui.keybind_detail.clear_key")),
-                    (button, mouseButton) -> this.clearDraftKey());
+                    (IButtonActionListener) (button, mouseButton) -> this.clearDraftKey());
             this.addButton(new ButtonGeneric(x + 98, this.controlY, 124, 20,
                     StringUtils.translate("halfmasa.gui.keybind_detail.reset_key")),
-                    (button, mouseButton) -> this.resetDraftKey());
+                    (IButtonActionListener) (button, mouseButton) -> this.resetDraftKey());
         }
 
         y = this.controlY + 28;
@@ -258,7 +259,7 @@ public final class KeybindDetailScreen extends GuiBase
             int contextX = nameX + nameWidth + 8;
             this.addButton(new ButtonGeneric(contextX, y + 18, 82, 20,
                     StringUtils.translate(this.draftActivationContext.translationKey())),
-                    (button, mouseButton) -> {
+                    (IButtonActionListener) (button, mouseButton) -> {
                         this.draftActivationContext = this.draftActivationContext.next();
                         this.initGui();
                     });
@@ -266,13 +267,13 @@ public final class KeybindDetailScreen extends GuiBase
                     StringUtils.translate(this.draftHideCategory
                             ? "halfmasa.gui.keybind_editor.category_hidden"
                             : "halfmasa.gui.keybind_editor.category_shown")),
-                    (button, mouseButton) -> {
+                    (IButtonActionListener) (button, mouseButton) -> {
                         this.draftHideCategory = !this.draftHideCategory;
                         this.initGui();
                     });
             this.addButton(new ButtonGeneric(contextX + 182, y + 18, 96, 20,
                     StringUtils.translate("halfmasa.gui.keybind_detail.reset_custom")),
-                    (button, mouseButton) -> {
+                    (IButtonActionListener) (button, mouseButton) -> {
                         this.draftDisplayName = null;
                         this.draftHideCategory = false;
                         this.draftSectorColor = null;
@@ -301,10 +302,10 @@ public final class KeybindDetailScreen extends GuiBase
         int bottom = this.getScreenHeight() - 28;
         this.addButton(new ButtonGeneric(10, bottom, 110, 20,
                 StringUtils.translate("halfmasa.gui.keybind_detail.save_exit")),
-                (button, mouseButton) -> this.saveAndExit());
+                (IButtonActionListener) (button, mouseButton) -> this.saveAndExit());
         this.addButton(new ButtonGeneric(126, bottom, 110, 20,
                 StringUtils.translate("halfmasa.gui.keybind_detail.discard_exit")),
-                (button, mouseButton) -> this.discardAndExit());
+                (IButtonActionListener) (button, mouseButton) -> this.discardAndExit());
     }
 
     private void beginCapture()
@@ -658,12 +659,21 @@ public final class KeybindDetailScreen extends GuiBase
 
     //#if MC >= 1.21.11
     @Override
+    //#if MC >= 26.4
+    //$$ protected void drawContents(GuiContext graphics)
+    //#else
     protected void drawContents(GuiContext graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#else
     //$$ @Override
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float partialTick = graphics.partialTicks();
+        //#endif
         this.drawString(graphics, StringUtils.translate("halfmasa.gui.keybind_detail.mode",
                 Configs.KEYMAP_DIRECT_REBIND.getBooleanValue()
                         ? StringUtils.translate("halfmasa.gui.keybind_detail.mode_direct")

@@ -97,15 +97,15 @@ public final class FreeCrosshair {
             lastFrame = now;
             return true; // discard the activation frame's accumulated delta
         }
-        double dt = Mth.clamp((now - lastFrame) * 1e-9, 0.0, .05);
+        double dt = Math.clamp((now - lastFrame) * 1e-9, 0.0, .05);
         lastFrame = now;
         int w = Math.max(1, mc.getWindow().getScreenWidth());
         int h = Math.max(1, mc.getWindow().getScreenHeight());
         double gain = Configs.FREE_CROSSHAIR_SENSITIVITY.getDoubleValue();
         double mx = Math.min(.1, 8.0 / Math.max(1, mc.getWindow().getGuiScaledWidth()));
         double my = Math.min(.1, 8.0 / Math.max(1, mc.getWindow().getGuiScaledHeight()));
-        x = Mth.clamp(x + dx * gain / w, mx, 1 - mx);
-        y = Mth.clamp(y + dy * gain / h, my, 1 - my);
+        x = Math.clamp(x + dx * gain / w, mx, 1 - mx);
+        y = Math.clamp(y + dy * gain / h, my, 1 - my);
         double edge = Configs.FREE_CROSSHAIR_EDGE.getDoubleValue();
         double exponent = Configs.FREE_CROSSHAIR_EXPONENT.getDoubleValue();
         double max = Configs.FREE_CROSSHAIR_SPEED.getIntegerValue();
@@ -123,7 +123,7 @@ public final class FreeCrosshair {
         double distance = Math.abs(p - .5);
         double start = .5 - edge;
         if (distance <= start) return 0;
-        double ratio = Mth.clamp((distance - start) / Math.max(.001, edge - margin), 0, 1);
+        double ratio = Math.clamp((distance - start) / Math.max(.001, edge - margin), 0, 1);
         return Math.copySign(Math.pow(ratio, exponent), p - .5);
     }
 

@@ -77,7 +77,12 @@ public final class AutoOpenChat implements IClientTickHandler, IWorldLoadListene
         }
         if (client.level == null || client.getConnection() == null || MinecraftClientCompat.getScreen(client) != screen
                 || client.mouseHandler.isMouseGrabbed()) return;
+        //#if MC >= 26.4
+        //$$ var mouse = (AutoOpenChatMouseAccessor) client.mouseHandler;
+        //$$ double x = mouse.halfmasa$getX(), y = mouse.halfmasa$getY();
+        //#else
         double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();
+        //#endif
         if (Double.isFinite(x) && Double.isFinite(y))
             pointer = new Pointer(x, y, client.level, client.getConnection(), windowHandle(client.getWindow()));
     }

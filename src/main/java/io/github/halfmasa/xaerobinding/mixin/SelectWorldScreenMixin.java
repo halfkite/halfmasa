@@ -109,7 +109,7 @@ public abstract class SelectWorldScreenMixin
 
         private FolderButton(int x, int y, int screenWidth, int screenHeight, OnPress onPress, Component narration)
         {
-            super(Mth.clamp(x, 0, screenWidth - 20), Mth.clamp(y, 0, screenHeight - 18),
+            super(Math.clamp(x, 0, Math.max(0, screenWidth - 20)), Math.clamp(y, 0, Math.max(0, screenHeight - 18)),
                     20, 18, narration, onPress, DEFAULT_NARRATION);
             this.screenWidth = screenWidth;
             this.screenHeight = screenHeight;
@@ -168,8 +168,8 @@ public abstract class SelectWorldScreenMixin
             if (Util.getMillis() - this.pressStarted >= DRAG_DELAY_MS)
             {
                 this.draggingPosition = true;
-                this.setX(Mth.clamp((int) Math.round(mouseX - this.dragOffsetX), 0, this.screenWidth - this.getWidth()));
-                this.setY(Mth.clamp((int) Math.round(mouseY - this.dragOffsetY), 0, this.screenHeight - this.getHeight()));
+                this.setX(Math.clamp((int) Math.round(mouseX - this.dragOffsetX), 0, Math.max(0, this.screenWidth - this.getWidth())));
+                this.setY(Math.clamp((int) Math.round(mouseY - this.dragOffsetY), 0, Math.max(0, this.screenHeight - this.getHeight())));
             }
             return true;
         }
@@ -228,7 +228,11 @@ public abstract class SelectWorldScreenMixin
 
         //#if MC >= 26.1
         @Override
+        //#if MC >= 26.4
+        //$$ protected void extractContents(GuiGraphicsExtractor graphics)
+        //#else
         protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+        //#endif
         {
             this.extractDefaultSprite(graphics);
             this.halfmasa$renderFolder(graphics);

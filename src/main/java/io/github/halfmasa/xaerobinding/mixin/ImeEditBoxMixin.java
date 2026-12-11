@@ -33,13 +33,22 @@ public abstract class ImeEditBoxMixin
     //#if MC >= 26.1
     @Inject(method = "extractWidgetRenderState", at = @At("TAIL"))
     private void halfmasa_updateImeCaret(
+            //#if MC >= 26.4
+            //$$ GuiGraphicsExtractor graphics, CallbackInfo ci)
+            //#else
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
+            //#endif
     //#else
     //$$ @Inject(method = "renderWidget", at = @At("TAIL"))
     //$$ private void halfmasa_updateImeCaret(
     //$$         GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
     //#endif
     {
+                //#if MC >= 26.4
+                //$$ int mouseX = graphics.mouseX();
+                //$$ int mouseY = graphics.mouseY();
+                //$$ float partialTick = graphics.partialTicks();
+                //#endif
         EditBox edit = (EditBox) (Object) this;
         if (!edit.isFocused())
         {

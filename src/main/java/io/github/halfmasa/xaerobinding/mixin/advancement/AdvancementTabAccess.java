@@ -1,4 +1,4 @@
-//#if MC >= 1.21.11
+//#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.mixin.advancement;
 
 import net.minecraft.client.gui.screens.advancements.AdvancementTab;

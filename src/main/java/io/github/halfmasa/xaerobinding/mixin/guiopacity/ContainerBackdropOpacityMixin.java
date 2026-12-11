@@ -1,4 +1,4 @@
-//#if MC >= 1.21.11
+//#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.mixin.guiopacity;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -13,6 +13,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+//#if MC < 1.21.8
+//$$ import org.spongepowered.asm.mixin.injection.Inject;
+//$$ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//#endif
 
 @Mixin(Screen.class)
 public abstract class ContainerBackdropOpacityMixin {
@@ -41,6 +45,7 @@ public abstract class ContainerBackdropOpacityMixin {
         }
     }
 
+    //#if MC >= 1.21.8
     //#if MC >= 26.1.2
     @WrapOperation(method = "extractBlurredBackground", at = @At(value = "INVOKE", target =
     //#else
@@ -60,5 +65,13 @@ public abstract class ContainerBackdropOpacityMixin {
             original.call(graphics);
         }
     }
+    //#else
+    //$$ @Inject(method = "renderBlurredBackground", at = @At("HEAD"), cancellable = true, require = 1)
+    //$$ private void halfmasa$skipBlur(CallbackInfo ci) {
+    //$$     if (Configs.GUI_OPACITY_NO_BLUR.getBooleanValue() && ContainerOpacity.appliesTo((Screen) (Object) this)) {
+    //$$         ci.cancel();
+    //$$     }
+    //$$ }
+    //#endif
 }
 //#endif

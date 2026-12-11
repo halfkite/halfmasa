@@ -21,7 +21,12 @@ public interface PlacementPreviewFluidInvoker {
     @Invoker("canPassThroughWall")
     static boolean halfmasa$pass(Direction direction, BlockGetter level, BlockPos from, BlockState fromState, BlockPos to, BlockState toState) { throw new AssertionError(); }
     @Invoker("canHoldFluid")
+    //#if MC >= 26.4
+    //$$ static boolean halfmasa$hold(BlockGetter level, BlockPos pos, BlockState state,
+    //$$                              net.minecraft.world.level.material.FluidState fluid) { throw new AssertionError(); }
+    //#else
     static boolean halfmasa$hold(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { throw new AssertionError(); }
+    //#endif
     //#else
     //$$ @Invoker("canPassThroughWall")
     //$$ boolean halfmasa$pass(Direction direction, BlockGetter level, BlockPos from, BlockState fromState, BlockPos to, BlockState toState);

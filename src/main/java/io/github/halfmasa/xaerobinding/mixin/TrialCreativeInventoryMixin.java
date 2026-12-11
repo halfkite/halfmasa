@@ -35,7 +35,11 @@ public abstract class TrialCreativeInventoryMixin extends AbstractContainerScree
         halfmasa$trialButton = this.addRenderableWidget(Button.builder(
                 Component.translatable("halfmasa.creative_tab.trial"), button -> this.selectTab(TrialCreativeTab.get()))
                 .bounds(x, this.topPos + 4, 64, 20).build());
+        //#if MC >= 26.4
+        //$$ halfmasa$trialButton.setVisible(TrialCreativeTab.isEnabled());
+        //#else
         halfmasa$trialButton.visible = TrialCreativeTab.isEnabled();
+        //#endif
     }
 
     @Inject(method = "containerTick", at = @At("HEAD"))
@@ -43,7 +47,11 @@ public abstract class TrialCreativeInventoryMixin extends AbstractContainerScree
     {
         if (TrialCreativeTab.isRegistered()) return;
         boolean enabled = TrialCreativeTab.isEnabled();
+        //#if MC >= 26.4
+        //$$ if (halfmasa$trialButton != null) halfmasa$trialButton.setVisible(enabled);
+        //#else
         if (halfmasa$trialButton != null) halfmasa$trialButton.visible = enabled;
+        //#endif
         if (!enabled && TrialCreativeTab.isTrialTab(selectedTab)) this.selectTab(CreativeModeTabs.getDefaultTab());
     }
     @Inject(method = "containerTick", at = @At("TAIL"))

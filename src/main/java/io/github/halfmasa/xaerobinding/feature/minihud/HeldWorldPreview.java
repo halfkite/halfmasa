@@ -87,7 +87,11 @@ public final class HeldWorldPreview
         }
         ((ScreenState) state.screen).halfmasa$setHeldContext(context);
         //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ ctx.extractWithoutMouse(() -> state.screen.extractRenderState(ctx));
+        //#else
         state.screen.extractRenderState(ctx, 0, 0, 0);
+        //#endif
         //#else
         //$$ state.screen.render(ctx, 0, 0, 0);
         //#endif

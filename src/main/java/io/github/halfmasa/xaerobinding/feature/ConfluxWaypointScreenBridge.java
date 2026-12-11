@@ -150,7 +150,11 @@ public final class ConfluxWaypointScreenBridge
         //$$ var context = (net.minecraft.client.gui.GuiGraphics)method(draw.getClass(), "context").invoke(draw);
         //#endif
         //#if MC >= 26.0
+        //#if MC >= 26.4
+        //$$ for (var widget : widgets) widget.extractRenderState(context);
+        //#else
         for (var widget : widgets) widget.extractRenderState(context, mx, my, tick);
+        //#endif
         //#else
         //$$ for (var widget : widgets) widget.render(context, mx, my, tick);
         //#endif

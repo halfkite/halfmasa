@@ -19,7 +19,15 @@ import net.minecraft.world.inventory.ContainerInput;
 //$$ import net.minecraft.world.inventory.ClickType;
 //#endif
 import net.minecraft.world.inventory.Slot;
+//#if MC >= 26.4
+//$$ import net.minecraft.client.gui.components.inventory.SlotWidget;
+//#endif
 import net.minecraft.world.item.CreativeModeTab;
+//#if MC >= 26.4
+//$$ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//$$ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+//$$ import net.minecraft.client.gui.components.Tooltip;
+//#endif
 import net.minecraft.world.item.ItemStack;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -116,7 +124,11 @@ public abstract class CondensedCreativeMixin extends AbstractContainerScreen<Cre
 
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
     private void halfmasa_toggleCondensedEntry(
+            //#if MC >= 26.4
+            //$$ SlotWidget slotWidget, int slotId, int button,
+            //#else
             Slot slot, int slotId, int button,
+            //#endif
             //#if MC >= 26.1
             ContainerInput clickType,
             //#else
@@ -124,6 +136,9 @@ public abstract class CondensedCreativeMixin extends AbstractContainerScreen<Cre
             //#endif
             CallbackInfo ci)
     {
+        //#if MC >= 26.4
+        //$$ Slot slot = slotWidget == null ? null : slotWidget.slot();
+        //#endif
         this.halfmasa$pendingHistoryStack = ItemStack.EMPTY;
         if (slot == null)
         {
@@ -163,7 +178,11 @@ public abstract class CondensedCreativeMixin extends AbstractContainerScreen<Cre
 
     @Inject(method = "slotClicked", at = @At("RETURN"))
     private void halfmasa_recordCreativeHistory(
+            //#if MC >= 26.4
+            //$$ SlotWidget slotWidget, int slotId, int button,
+            //#else
             Slot slot, int slotId, int button,
+            //#endif
             //#if MC >= 26.1
             ContainerInput clickType,
             //#else
@@ -185,6 +204,19 @@ public abstract class CondensedCreativeMixin extends AbstractContainerScreen<Cre
         this.menu.scrollTo(this.scrollOffs);
     }
 
+    //#if MC >= 26.4
+    //$$ @WrapOperation(method = "lambda$new$4", at = @At(value = "INVOKE", target =
+    //$$         "Lnet/minecraft/client/gui/components/Tooltip;createForItem(Ljava/util/List;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/client/gui/components/Tooltip;"), require = 2)
+    //$$ private Tooltip halfmasa$addCondensedTooltip(List<Component> lines, ItemStack stack,
+    //$$         Operation<Tooltip> original) {
+    //$$     if (!Configs.CONDENSED_CREATIVE_TOOLTIP.getBooleanValue()) return original.call(lines, stack);
+    //$$     Component hint = CondensedCreativeManager.getParentHint((CreativeModeInventoryScreen) (Object) this, stack);
+    //$$     if (hint == null) return original.call(lines, stack);
+    //$$     List<Component> tooltip = new ArrayList<>(lines);
+    //$$     tooltip.add(hint);
+    //$$     return original.call(tooltip, stack);
+    //$$ }
+    //#else
     @Inject(method = "getTooltipFromContainerItem", at = @At("RETURN"), cancellable = true)
     private void halfmasa_addCondensedTooltip(
             ItemStack stack, CallbackInfoReturnable<List<Component>> cir)
@@ -203,16 +235,27 @@ public abstract class CondensedCreativeMixin extends AbstractContainerScreen<Cre
         }
     }
 
+    //#endif
+
     //#if MC >= 26.1
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void halfmasa_renderCondensedMarkers(
+            //#if MC >= 26.4
+            //$$ GuiGraphicsExtractor graphics, CallbackInfo ci)
+            //#else
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
+            //#endif
     //#else
     //$$ @Inject(method = "render", at = @At("TAIL"))
     //$$ private void halfmasa_renderCondensedMarkers(
     //$$         GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
     //#endif
     {
+                //#if MC >= 26.4
+                //$$ int mouseX = graphics.mouseX();
+                //$$ int mouseY = graphics.mouseY();
+                //$$ float partialTick = graphics.partialTicks();
+                //#endif
         int color = Configs.CONDENSED_CREATIVE_BORDER_COLOR.getIntegerValue();
         CreativeModeInventoryScreen screen = (CreativeModeInventoryScreen) (Object) this;
         for (int index = 0; index < this.menu.slots.size(); index++)

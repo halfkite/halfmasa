@@ -457,7 +457,20 @@ public final class BlockGlowService implements IClientTickHandler
                         (pos.getY() & ~15) - camera.y, (pos.getZ() & ~15) - camera.z);
                 collector.submitCustomGeometry(pose, RenderTypes.outline(TextureAtlas.LOCATION_BLOCKS),
                         (matrix, vertices) -> fluidRenderer.tesselate(activeLevel, pos,
+                                //#if MC >= 26.4
+                                //$$ (layer, x, y, z, quad, tint, light, overlay) -> {
+                                //$$     for (int vertex = 0; vertex < quad.VERTEX_COUNT; vertex++) {
+                                //$$         var point = quad.position(vertex);
+                                //$$         var uv = quad.packedUV(vertex);
+                                //$$         vertices.addVertex(matrix.pose(), x + point.x(), y + point.y(), z + point.z())
+                                //$$                 .setColor(match.color()).setUv(
+                                //$$                         net.minecraft.client.model.geom.builders.UVPair.unpackU(uv),
+                                //$$                         net.minecraft.client.model.geom.builders.UVPair.unpackV(uv));
+                                //$$     }
+                                //$$ },
+                                //#else
                                 layer -> new FluidOutlineVertices(vertices, matrix.pose(), match.color()),
+                                //#endif
                                 match.state(), match.state().getFluidState()));
                 pose.popPose();
                 submitted = true;

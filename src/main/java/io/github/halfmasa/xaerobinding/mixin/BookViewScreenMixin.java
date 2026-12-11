@@ -29,13 +29,22 @@ public abstract class BookViewScreenMixin
     //#if MC >= 26.1
     @Inject(method = "extractRenderState", at = @At("HEAD"), require = 0)
     private void halfmasa_refreshSpacingCache(
+            //#if MC >= 26.4
+            //$$ GuiGraphicsExtractor graphics, CallbackInfo ci)
+            //#else
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
+            //#endif
     //#else
     //$$ @Inject(method = "render", at = @At("HEAD"), require = 0)
     //$$ private void halfmasa_refreshSpacingCache(
     //$$         GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
     //#endif
     {
+                //#if MC >= 26.4
+                //$$ int mouseX = graphics.mouseX();
+                //$$ int mouseY = graphics.mouseY();
+                //$$ float partialTick = graphics.partialTicks();
+                //#endif
         boolean enabled = Configs.CJK_LATIN_SPACING.getBooleanValue() &&
                 Configs.CJK_LATIN_SPACING_BOOKS.getBooleanValue();
         if (enabled != this.halfmasa$spacingEnabled)

@@ -1,6 +1,7 @@
 //#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.picker;
 
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -71,23 +72,40 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
         search.setValue(query);
         addTextField(search,field->{query=field.getValue(); getListWidget().resetScrollbarPosition(); getListWidget().refreshEntries(); return false;});
         if(multi!=null) {
-            addButton(new ButtonGeneric(left+10,top+h-25,65,20,Component.translatable("malilib.gui.button.ok").getString()),(b,m)->multi.accept(List.copyOf(selected)));
-            addButton(new ButtonGeneric(left+80,top+h-25,65,20,Component.translatable("malilib.gui.button.cancel").getString()),(b,m)->GuiBase.openGui(getParent()));
+            addButton(new ButtonGeneric(left+10,top+h-25,65,20,Component.translatable("malilib.gui.button.ok").getString()),(IButtonActionListener) (b,m)->multi.accept(List.copyOf(selected)));
+            addButton(new ButtonGeneric(left+80,top+h-25,65,20,Component.translatable("malilib.gui.button.cancel").getString()),(IButtonActionListener) (b,m)->GuiBase.openGui(getParent()));
         }
     }
     @Override protected int getBrowserWidth(){return w-14;}
     @Override protected int getBrowserHeight(){return Math.max(1,h-(multi==null?46:72));}
     @Override protected Grid createListWidget(int x,int y){return new Grid(left+10,top+42,getBrowserWidth(),getBrowserHeight());}
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @Override public void extractRenderState(@NotNull GuiGraphicsExtractor ctx)
+    //#else
     @Override public void extractRenderState(@NotNull GuiGraphicsExtractor ctx, int mx, int my, float ticks)
+    //#endif
     //#else
     //$$ @Override public void render(@NotNull GuiGraphics ctx, int mx, int my, float ticks)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mx = ctx.mouseX();
+        //$$ int my = ctx.mouseY();
+        //$$ float ticks = ctx.partialTicks();
+        //#endif
         hovered = null;
         //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ if (getParent() != null) getParent().extractRenderState(ctx);
+        //#else
         if (getParent() != null) getParent().extractRenderState(ctx, -1, -1, ticks);
+        //#endif
+        //#if MC >= 26.4
+        //$$ super.extractRenderState(ctx);
+        //#else
         super.extractRenderState(ctx, mx, my, ticks);
+        //#endif
         //#else
         //$$ if (getParent() != null) getParent().render(ctx, -1, -1, ticks);
         //$$ super.render(ctx, mx, my, ticks);
@@ -141,6 +159,10 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
         if (entity == null) return false;
         float extent = Math.max(entity.getBbWidth(), entity.getBbHeight());
         int scale = Math.max(1, Math.round((CELL - 4) / Math.max(0.8F, extent)));
+        //#if MC >= 26.4
+        //$$ net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
+        //$$         graphics.getGuiGraphics(), x, y, x + CELL, y + CELL, x + CELL * 3.0F, y + CELL * 0.2F, entity);
+        //#else
         //#if MC >= 26.1
         InventoryScreen.extractEntityInInventoryFollowsMouse(graphics.getGuiGraphics(), x, y, x + CELL, y + CELL,
         //#else
@@ -151,10 +173,15 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
         //#endif
         //#endif
                 scale, 0.0F, x + CELL * 3.0F, y + CELL * 0.2F, entity);
+        //#endif
         return true;
     }
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ @Override protected void drawScreenBackground(GuiContext ctx){RenderUtils.drawOutlinedBox(ctx,left,top,w,h,0xff000000,0xff999999);}
+    //#else
     @Override protected void drawScreenBackground(GuiContext ctx,int mx,int my){RenderUtils.drawOutlinedBox(ctx,left,top,w,h,0xff000000,0xff999999);}
+    //#endif
     //#elseif MC >= 1.21.8
     //$$ @Override protected void drawScreenBackground(GuiGraphics ctx,int mx,int my){RenderUtils.drawOutlinedBox(ctx,left,top,w,h,0xff000000,0xff999999);}
     //#else
@@ -164,7 +191,11 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
     //$$ }
     //#endif
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ @Override protected void drawTitle(GuiContext ctx){drawStringWithShadow(ctx,title,left+10,top+6,0xffffffff);}
+    //#else
     @Override protected void drawTitle(GuiContext ctx,int mx,int my,float ticks){drawStringWithShadow(ctx,title,left+10,top+6,0xffffffff);}
+    //#endif
     //#else
     //$$ @Override protected void drawTitle(GuiGraphics ctx,int mx,int my,float ticks){drawStringWithShadow(ctx,title,left+10,top+6,0xffffffff);}
     //#endif
@@ -211,12 +242,20 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
             return true;
         }
         //#if MC >= 1.21.11
+        //#if MC >= 26.4
+        //$$ @Override public void render(GuiContext ctx, boolean ignored){
+        //#else
         @Override public void render(GuiContext ctx,int mx,int my,boolean ignored){
+        //#endif
         //#elseif MC >= 1.21.8
         //$$ @Override public void render(GuiGraphics ctx,int mx,int my,boolean ignored){
         //#else
         //$$ @Override public void render(int mx, int my, boolean ignored, GuiGraphics ctx) {
         //#endif
+            //#if MC >= 26.4
+            //$$ int mx = ctx.mouseX();
+            //$$ int my = ctx.mouseY();
+            //#endif
             if(entry==null)return;
             if(entry.heading()!=null){
                 String text=Component.translatable("halfmasa.picker.kind."+entry.heading().name().toLowerCase(Locale.ROOT)).getString();
@@ -235,7 +274,7 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
             int i=0;for(var e:entry.cells()){
                 int px=x+CELL*i++;
                 //#if MC >= 1.21.8
-                if(selected.contains(e.id()))RenderUtils.drawRect(ctx,px,y,CELL,CELL,0x80509040);
+                if(RegistryPickerScreen.this.selected.contains(e.id()))RenderUtils.drawRect(ctx,px,y,CELL,CELL,0x80509040);
                 if(e==underMouse)RenderUtils.drawRect(ctx,px,y,CELL,CELL,0x50ffffff);
                 //#else
                 //$$ if (selected.contains(e.id())) ctx.fill(px, y, px + CELL, y + CELL, 0x80509040);

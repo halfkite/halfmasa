@@ -9,9 +9,12 @@ apply plugin: 'com.replaymod.preprocess'
 apply plugin: 'maven-publish'
 
 final boolean widenServerEntry = mcVersion >= 1_21_10 && mcVersion < 26_02_00
-final String serverEntryWidener = unobfuscated ? 'halfmasa-official.accesswidener' : 'halfmasa.accesswidener'
-if (widenServerEntry) {
-    loom.accessWidenerPath = rootProject.file("src/main/resources/${serverEntryWidener}")
+final boolean widenAdvancementTab = mcVersion >= 1_21_01 && mcVersion < 1_21_10
+final String accessWidener = widenAdvancementTab ? 'halfmasa-advancement.accesswidener' :
+        (unobfuscated ? 'halfmasa-official.accesswidener' : 'halfmasa.accesswidener')
+final boolean usesAccessWidener = widenServerEntry || widenAdvancementTab
+if (usesAccessWidener) {
+    loom.accessWidenerPath = rootProject.file("src/main/resources/${accessWidener}")
 }
 
 repositories {
@@ -202,15 +205,17 @@ processResources {
             minecraft_dependency: project.minecraft_dependency,
             malilib_dependency: project.malilib_dependency,
             fabric_loader_dependency: ">=${loaderVersion}",
-            access_widener_path: serverEntryWidener,
+            access_widener_path: accessWidener,
             compatibility_level: unobfuscated ? 'JAVA_25' : 'JAVA_21'
     ]
     inputs.properties(properties)
-    exclude widenServerEntry ? (unobfuscated ? 'halfmasa.accesswidener' : 'halfmasa-official.accesswidener') : '*.accesswidener'
+    exclude { entry ->
+        entry.name.endsWith('.accesswidener') && (!usesAccessWidener || entry.name != accessWidener)
+    }
     // Compatibility filters are part of the output, even when resource sources did not change.
     inputs.file(rootProject.file('common.gradle'))
     filesMatching('fabric.mod.json') {
-        if (!widenServerEntry) filter { line -> line.contains('"accessWidener"') ? null : line }
+        if (!usesAccessWidener) filter { line -> line.contains('"accessWidener"') ? null : line }
         expand properties
     }
     filesMatching('halfmasa.mixins.json') {

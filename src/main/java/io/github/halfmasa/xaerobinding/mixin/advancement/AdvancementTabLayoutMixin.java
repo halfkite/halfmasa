@@ -1,4 +1,4 @@
-//#if MC >= 1.21.11
+//#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.mixin.advancement;
 
 import io.github.halfmasa.xaerobinding.feature.advancement.AdvancementViewport;
@@ -27,10 +27,16 @@ public abstract class AdvancementTabLayoutMixin {
     @ModifyConstant(method = {"extractContents", "extractTooltips", "tick", "scroll", "canScrollHorizontally"},
     //#elseif MC >= 26.1.2
     //$$ @ModifyConstant(method = {"extractContents", "extractTooltips", "scroll", "canScrollHorizontally"},
-    //#else
+    //#elseif MC >= 1.21.11
     //$$ @ModifyConstant(method = {"drawContents", "drawTooltips", "scroll", "canScrollHorizontally"},
+    //#else
+    //$$ @ModifyConstant(method = {"drawContents", "drawTooltips", "scroll"},
     //#endif
+            //#if MC >= 1.21.11
             constant = @Constant(intValue = 234), require = 5)
+            //#else
+            //$$ constant = @Constant(intValue = 234), require = 4)
+            //#endif
     private int halfmasa$width(int original) {
         return halfmasa$treeGeometry().contentWidth();
     }
@@ -39,10 +45,16 @@ public abstract class AdvancementTabLayoutMixin {
     @ModifyConstant(method = {"extractContents", "extractTooltips", "tick", "scroll", "canScrollVertically"},
     //#elseif MC >= 26.1.2
     //$$ @ModifyConstant(method = {"extractContents", "extractTooltips", "scroll", "canScrollVertically"},
-    //#else
+    //#elseif MC >= 1.21.11
     //$$ @ModifyConstant(method = {"drawContents", "drawTooltips", "scroll", "canScrollVertically"},
+    //#else
+    //$$ @ModifyConstant(method = {"drawContents", "drawTooltips", "scroll"},
     //#endif
+            //#if MC >= 1.21.11
             constant = @Constant(intValue = 113), require = 5)
+            //#else
+            //$$ constant = @Constant(intValue = 113), require = 4)
+            //#endif
     private int halfmasa$height(int original) {
         return halfmasa$treeGeometry().contentHeight();
     }

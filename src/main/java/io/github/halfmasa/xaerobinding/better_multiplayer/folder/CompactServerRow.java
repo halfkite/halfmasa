@@ -73,7 +73,16 @@ public final class CompactServerRow extends ServerDisplayEntry {
     public Tile tile(int index) { return new Tile(getContentX() + indent(getContentWidth(), depth) + index * STRIDE, getContentY(), ICON_SIZE); }
     @Override protected boolean matches(ServerSelectionList.Entry other) { return other instanceof CompactServerRow row && folderId.equals(row.folderId) && offset == row.offset; }
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @Override public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+    //#else
     @Override public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float delta) {
+    //#endif
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float delta = graphics.partialTicks();
+        //#endif
     //#else
     //#if MC >= 1.21.10
     //$$ @Override public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float delta) {
@@ -124,7 +133,11 @@ public final class CompactServerRow extends ServerDisplayEntry {
             entry.setX(tile.x - padX); entry.setY(tile.y - padY); entry.setWidth(Math.max(160, width)); entry.setHeight(36);
             // This is the native render path that schedules each Ping once and updates its favicon.
             //#if MC >= 26.1
+            //#if MC >= 26.4
+            //$$ graphics.extractWithoutMouse(() -> entry.extractContent(graphics, false));
+            //#else
             entry.extractContent(graphics, -1, -1, false, delta);
+            //#endif
             //#else
             //$$ entry.renderContent(graphics, -1, -1, false, delta);
             //#endif

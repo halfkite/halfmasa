@@ -33,13 +33,22 @@ public abstract class FastLoadingOverlayMixin
     //#if MC >= 26.1
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void halfmasa_finishResourceReload(
+            //#if MC >= 26.4
+            //$$ GuiGraphicsExtractor graphics, CallbackInfo ci)
+            //#else
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
+            //#endif
     //#else
     //$$ @Inject(method = "render", at = @At("TAIL"))
     //$$ private void halfmasa_finishResourceReload(
     //$$         GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
     //#endif
     {
+                //#if MC >= 26.4
+                //$$ int mouseX = graphics.mouseX();
+                //$$ int mouseY = graphics.mouseY();
+                //$$ float partialTick = graphics.partialTicks();
+                //#endif
         if (Configs.FAST_RESOURCE_PACK_LOADING_SCREEN.getBooleanValue() && this.fadeOutStart != -1L)
         {
             //#if MC >= 26.1

@@ -11,5 +11,7 @@ public interface AutoOpenChatMouseAccessor
 {
     @Accessor("xpos") void halfmasa$setX(double x);
     @Accessor("ypos") void halfmasa$setY(double y);
+    @Accessor("xpos") double halfmasa$getX();
+    @Accessor("ypos") double halfmasa$getY();
 }
 //#endif

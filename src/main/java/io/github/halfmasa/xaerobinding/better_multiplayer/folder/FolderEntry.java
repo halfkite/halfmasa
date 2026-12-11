@@ -23,7 +23,16 @@ public final class FolderEntry extends ServerDisplayEntry {
     @Override protected boolean matches(ServerSelectionList.Entry other) { return other instanceof FolderEntry f && id.equals(f.id); }
     @Override public void join() { ServerFolderManager.getInstance().toggle(id); changed.run(); }
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ @Override public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+    //#else
     @Override public void extractContent(GuiGraphicsExtractor graphics, int x, int y, boolean hovered, float delta) {
+    //#endif
+        //#if MC >= 26.4
+        //$$ int x = graphics.mouseX();
+        //$$ int y = graphics.mouseY();
+        //$$ float delta = graphics.partialTicks();
+        //#endif
     //#else
     //#if MC >= 1.21.10
     //$$ @Override public void renderContent(GuiGraphics graphics, int x, int y, boolean hovered, float delta) {

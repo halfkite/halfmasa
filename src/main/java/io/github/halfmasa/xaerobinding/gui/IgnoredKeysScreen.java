@@ -1,6 +1,7 @@
 package io.github.halfmasa.xaerobinding.gui;
 
 //#if MC >= 1.21.1
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.ArrayList;
 import java.util.List;
 import fi.dy.masa.malilib.gui.GuiBase;
@@ -51,26 +52,35 @@ public final class IgnoredKeysScreen extends GuiBase
                 .filter(key -> key.codes().size() == 1).toList());
         this.addButton(new KeymapBrowserScreen.BrowserButton(this.getScreenWidth() - 110, 27, 100, 20,
                 StringUtils.translate(this.layout122 ? "halfmasa.gui.keymap_browser.layout_122"
-                        : "halfmasa.gui.keymap_browser.layout_104")), (button, mouseButton) -> {
+                        : "halfmasa.gui.keymap_browser.layout_104")), (IButtonActionListener) (button, mouseButton) -> {
                     this.layout122 = !this.layout122;
                     this.initGui();
                 });
         int bottom = this.getScreenHeight() - 28;
         this.addButton(new KeymapBrowserScreen.BrowserButton(10, bottom, 64, 20, StringUtils.translate("halfmasa.gui.keymap_browser.reset")),
-                (button, mouseButton) -> this.draft.reset());
+                (IButtonActionListener) (button, mouseButton) -> this.draft.reset());
         this.addButton(new KeymapBrowserScreen.BrowserButton(80, bottom, 108, 20, StringUtils.translate("halfmasa.gui.keymap_browser.save_exit")),
-                (button, mouseButton) -> this.saveAndExit());
+                (IButtonActionListener) (button, mouseButton) -> this.saveAndExit());
         this.addButton(new KeymapBrowserScreen.BrowserButton(194, bottom, 116, 20, StringUtils.translate("halfmasa.gui.keymap_browser.discard_exit")),
-                (button, mouseButton) -> this.onClose());
+                (IButtonActionListener) (button, mouseButton) -> this.onClose());
     }
 
     @Override
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ protected void drawContents(GuiContext graphics)
+    //#else
     protected void drawContents(GuiContext graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#else
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float partialTick = graphics.partialTicks();
+        //#endif
         String hint = StringUtils.translate(this.inverted ? "halfmasa.gui.ignored_keys.allow_hint" : "halfmasa.gui.ignored_keys.hint");
         hint = this.mc.font.plainSubstrByWidth(hint, Math.max(1, this.getScreenWidth() - 130));
         graphics.drawString(this.mc.font, hint, 10, 33, 0xFFD8D8E0, false);

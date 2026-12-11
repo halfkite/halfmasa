@@ -31,7 +31,11 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 //$$ import net.minecraft.client.renderer.RenderType;
 //#endif
 //#if MC >= 1.21.8
+//#if MC >= 26.4
+//$$ import net.minecraft.client.gui.GuiPipeline;
+//#else
 import net.minecraft.client.renderer.RenderPipelines;
+//#endif
 //#endif
 //#if MC >= 1.21.2 && MC < 1.21.11
 //$$ import net.minecraft.client.renderer.ShapeRenderer;
@@ -155,7 +159,11 @@ public final class BridgingAssist implements IClientTickHandler
         int x = (graphics.guiWidth() - INDICATOR_SIZE + 1) / 2;
         int y = (graphics.guiHeight() - INDICATOR_SIZE + 1) / 2 + (debugScreenVisible ? 15 : 0);
         //#if MC >= 1.21.8
+        //#if MC >= 26.4
+        //$$ graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, INDICATOR_SIZE, INDICATOR_SIZE);
+        //#else
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, INDICATOR_SIZE, INDICATOR_SIZE);
+        //#endif
         //#elseif MC >= 1.21.2
         //$$ graphics.blitSprite(RenderType::guiTextured, sprite, x, y, INDICATOR_SIZE, INDICATOR_SIZE);
         //#else

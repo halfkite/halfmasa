@@ -39,14 +39,22 @@ public abstract class ContainerComparatorScreenMixin extends Screen
 
     //#if MC >= 26.1
     @Inject(method = "extractRenderState", at = @At("TAIL"))
+    //#if MC >= 26.4
+    //$$ private void halfmasa$extractComparator(GuiGraphicsExtractor graphics, CallbackInfo ci)
+    //#else
     private void halfmasa$extractComparator(GuiGraphicsExtractor graphics, int mouseX,
                                             int mouseY, float delta, CallbackInfo ci)
+    //#endif
     //#else
     //$$ @Inject(method = "render", at = @At("TAIL"))
     //$$ private void halfmasa$extractComparator(GuiGraphics graphics, int mouseX,
     //$$                                         int mouseY, float delta, CallbackInfo ci)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //#endif
         if (!Configs.CONTAINER_COMPARATOR_OUTPUT.getBooleanValue()) return;
         var result = ContainerComparator.calculate(this.menu, this.getTitle());
         if (result == null) return;

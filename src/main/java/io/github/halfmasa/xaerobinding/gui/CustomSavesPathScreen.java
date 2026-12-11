@@ -95,9 +95,20 @@ public final class CustomSavesPathScreen extends Screen
 
     //#if MC >= 26.1
     @Override
+    //#if MC >= 26.4
+    //$$ public void extractRenderState(GuiGraphicsExtractor graphics) {
+    //$$     int mouseX = graphics.mouseX();
+    //$$     int mouseY = graphics.mouseY();
+    //$$     float partialTick = graphics.partialTicks();
+    //#else
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
+    //#endif
+        //#if MC >= 26.4
+        //$$ super.extractRenderState(graphics);
+        //#else
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        //#endif
         graphics.centeredText(this.font, this.title, this.width / 2, 18, 0xFFFFFF);
     //#else
     //$$ @Override
@@ -306,8 +317,17 @@ public final class CustomSavesPathScreen extends Screen
 
         //#if MC >= 26.1
         @Override
+        //#if MC >= 26.4
+        //$$ public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+        //#else
         public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick)
         {
+        //#endif
+            //#if MC >= 26.4
+            //$$ int mouseX = graphics.mouseX();
+            //$$ int mouseY = graphics.mouseY();
+            //$$ float partialTick = graphics.partialTicks();
+            //#endif
             this.halfmasa$render(graphics, this.getContentX(), this.getContentY(), this.getContentWidth());
         }
         //#elseif MC >= 1.21.10

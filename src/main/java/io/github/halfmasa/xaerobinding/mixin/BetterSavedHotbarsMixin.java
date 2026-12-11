@@ -16,6 +16,9 @@ import net.minecraft.world.inventory.ContainerInput;
 //$$ import net.minecraft.world.inventory.ClickType;
 //#endif
 import net.minecraft.world.inventory.Slot;
+//#if MC >= 26.4
+//$$ import net.minecraft.client.gui.components.inventory.SlotWidget;
+//#endif
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
@@ -47,8 +50,15 @@ public abstract class BetterSavedHotbarsMixin
     //#if MC >= 26.1
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
     private void halfmasa_editSavedHotbar(
+            //#if MC >= 26.4
+            //$$ SlotWidget slotWidget, int slotId, int button, ContainerInput input, CallbackInfo ci)
+            //#else
             Slot slot, int slotId, int button, ContainerInput input, CallbackInfo ci)
+            //#endif
     {
+        //#if MC >= 26.4
+        //$$ Slot slot = slotWidget == null ? null : slotWidget.slot();
+        //#endif
         this.halfmasa_handleSavedHotbarClick(slot, slotId, input == ContainerInput.CLONE, ci);
     }
     //#else

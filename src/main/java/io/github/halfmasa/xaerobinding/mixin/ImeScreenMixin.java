@@ -20,13 +20,22 @@ public abstract class ImeScreenMixin
     //#if MC >= 26.1
     @Inject(method = "extractRenderState", at = @At("RETURN"))
     private void halfmasa_renderImeOverlay(
+            //#if MC >= 26.4
+            //$$ GuiGraphicsExtractor graphics, CallbackInfo ci)
+            //#else
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
+            //#endif
     //#else
     //$$ @Inject(method = "render", at = @At("RETURN"))
     //$$ private void halfmasa_renderImeOverlay(
     //$$         GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
     //#endif
     {
+                //#if MC >= 26.4
+                //$$ int mouseX = graphics.mouseX();
+                //$$ int mouseY = graphics.mouseY();
+                //$$ float partialTick = graphics.partialTicks();
+                //#endif
         ImeOverlay.render(graphics);
     }
 }

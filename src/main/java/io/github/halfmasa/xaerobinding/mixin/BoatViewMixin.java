@@ -25,10 +25,14 @@ public abstract class BoatViewMixin
 {
     @Redirect(
             method = "clampRotation",
+            //#if MC >= 26.4
+            //$$ at = @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(FFF)F"))
+            //#else
             at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(FFF)F"))
+            //#endif
     private float halfmasa$allowFullRotation(float value, float minimum, float maximum, Entity passenger)
     {
-        float clamped = Mth.clamp(value, minimum, maximum);
+        float clamped = Math.clamp(value, minimum, maximum);
         if (!Configs.BOAT_VIEW_360.getBooleanValue() || !(passenger instanceof LocalPlayer))
         {
             return clamped;

@@ -61,7 +61,11 @@ public abstract class TransferableSelectionList_PackEntryMixin extends Transfera
         var pose = guiGraphics.pose();
         pose.pushMatrix();
         pose.translate(offsetX, offsetY);
+        //#if MC >= 26.4
+        //$$ guiGraphics.extractWithoutMouse(() -> extractContent(guiGraphics, hovered));
+        //#else
         extractContent(guiGraphics, mouseX - offsetX, mouseY - offsetY, hovered, tickDelta);
+        //#endif
         pose.popMatrix();
         //#elseif MC >= 1.21.10
         //$$ int offsetX = x - getX();

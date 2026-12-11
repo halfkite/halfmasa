@@ -47,7 +47,11 @@ public final class BossBarHealth
             //$$ }
             //#endif
             return java.util.Optional.empty();
+        //#if MC >= 26.4
+        //$$ }, null, Style.EMPTY);
+        //#else
         }, Style.EMPTY);
+        //#endif
         if (ids.size() == 1)
         {
             var entity = ENTITIES.get(ids.iterator().next());

@@ -1,4 +1,4 @@
-//#if MC >= 1.21.11
+//#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.feature.advancement;
 
 import io.github.halfmasa.xaerobinding.mixin.advancement.AdvancementWidgetAccess;
@@ -116,7 +116,9 @@ public final class AdvancementDetailPanel {
 
         var font = Minecraft.getInstance().font;
         double fraction = (double) completed / total;
+        //#if MC >= 1.21.8
         graphics.nextStratum();
+        //#endif
         graphics.fill(x, y, x + width, y + height, 0xF0202020);
         //#if MC >= 26.1.2
         graphics.outline(x, y, width, height, 0xFF808080);

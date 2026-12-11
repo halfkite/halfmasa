@@ -37,7 +37,11 @@ public final class BossBarGrouper
             Style visible = style.withHoverEvent(null).withClickEvent(null).withInsertion(null);
             text.codePoints().forEach(codepoint -> characters.add(new TextCharacter(codepoint, visible)));
             return java.util.Optional.empty();
+        //#if MC >= 26.4
+        //$$ }, null, Style.EMPTY);
+        //#else
         }, Style.EMPTY);
+        //#endif
         return java.util.List.copyOf(characters);
     }
 

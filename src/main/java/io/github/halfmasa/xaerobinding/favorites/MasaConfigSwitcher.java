@@ -53,7 +53,11 @@ public final class MasaConfigSwitcher extends WidgetDropDownList<ModInfo>
     //#endif
     {
         //#if MC >= 1.21.8
+        //#if MC >= 26.4
+        //$$ if (this.isOpen) this.render(context, this.isMouseOver(mouseX, mouseY));
+        //#else
         if (this.isOpen) this.render(context, mouseX, mouseY, this.isMouseOver(mouseX, mouseY));
+        //#endif
         //#else
         //$$ if (this.isOpen) this.render(mouseX,mouseY,this.isMouseOver(mouseX,mouseY),context);
         //#endif

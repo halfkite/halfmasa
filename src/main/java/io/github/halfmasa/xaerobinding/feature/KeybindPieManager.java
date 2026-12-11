@@ -868,7 +868,11 @@ public final class KeybindPieManager implements IClientTickHandler
             try
             {
                 //#if MC >= 1.21.10
-                handled = screen.keyPressed(new KeyEvent(combo.get(0), 0, 0));
+                //#if MC >= 26.4
+            //$$ handled = screen.keyPressed(new KeyEvent(combo.get(0), 0, 0, false));
+            //#else
+            handled = screen.keyPressed(new KeyEvent(combo.get(0), 0, 0));
+            //#endif
                 //#else
                 //$$ handled = screen.keyPressed(combo.get(0), 0, 0);
                 //#endif

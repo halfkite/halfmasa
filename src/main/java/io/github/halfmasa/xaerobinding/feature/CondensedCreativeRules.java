@@ -31,7 +31,14 @@ final class CondensedCreativeRules
             "light_gray", "light_blue", "white", "gray", "black", "brown", "red", "orange", "yellow",
             "lime", "green", "cyan", "blue", "purple", "magenta", "pink");
     // WoodType is populated by the game, so new vanilla wood sets do not require another name whitelist.
+    //#if MC >= 26.4
+    //$$ private static final List<String> WOODS = net.minecraft.core.registries.BuiltInRegistries.BLOCK.stream()
+    //$$         .filter(net.minecraft.world.level.block.SignBlock.class::isInstance)
+    //$$         .map(net.minecraft.world.level.block.SignBlock.class::cast)
+    //$$         .map(sign -> sign.type().name()).distinct()
+    //#else
     private static final List<String> WOODS = WoodType.values().map(WoodType::name)
+    //#endif
             .filter(name -> !name.contains(":") || name.startsWith("minecraft:"))
             .map(name -> name.replace("minecraft:", ""))
             .sorted(Comparator.comparingInt(String::length).reversed()).toList();

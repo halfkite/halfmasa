@@ -1,5 +1,6 @@
 package io.github.halfmasa.xaerobinding.gui;
 
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -222,11 +223,19 @@ public final class KeymapBrowserScreen extends GuiBase
     //#if MC >= 1.21.1
     @Override
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ protected void drawScreenBackground(GuiContext graphics)
+    //#else
     protected void drawScreenBackground(GuiContext graphics, int mouseX, int mouseY)
+    //#endif
     //#else
     //$$ protected void drawScreenBackground(GuiGraphics graphics, int mouseX, int mouseY)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //#endif
         graphics.fill(0, 0, this.getScreenWidth(), this.getScreenHeight(),
                 KeymapBackground.color(Configs.KEYMAP_BACKGROUND_TRANSPARENCY.getIntegerValue()));
     }
@@ -293,7 +302,7 @@ public final class KeymapBrowserScreen extends GuiBase
 
     private void headerButton(KeymapHeaderLayout.Cell cell, String label, Runnable action)
     {
-        this.addButton(this.browserButton(cell.x(), cell.y(), cell.width(), 20, label), (button, mouseButton) -> action.run());
+        this.addButton(this.browserButton(cell.x(), cell.y(), cell.width(), 20, label), (IButtonActionListener) (button, mouseButton) -> action.run());
     }
 
     private String keyNames(List<Integer> keys)
@@ -382,7 +391,7 @@ public final class KeymapBrowserScreen extends GuiBase
         //$$         this.updateCategoryPanelBounds();
         //#endif
         //$$         this.addButton(this.browserButton(categoryX, controlsY - 2, categoryButtonWidth, 20,
-        //$$                 this.categoryButtonLabel()), (button, mouseButton) -> {
+        //$$                 this.categoryButtonLabel()), (IButtonActionListener) (button, mouseButton) -> {
         //$$                     this.categoryPanelOpen = !this.categoryPanelOpen;
         //$$                     this.categoryPanelScroll = 0;
         //$$                 });
@@ -390,7 +399,7 @@ public final class KeymapBrowserScreen extends GuiBase
         //$$                 StringUtils.translate(this.showKeyboard
         //$$                         ? "halfmasa.gui.keymap_browser.keyboard_hide"
         //$$                         : "halfmasa.gui.keymap_browser.keyboard_show")),
-        //$$                 (button, mouseButton) -> {
+        //$$                 (IButtonActionListener) (button, mouseButton) -> {
         //$$                     this.showKeyboard = !this.showKeyboard;
         //$$                     this.initGui();
         //$$                 });
@@ -399,7 +408,7 @@ public final class KeymapBrowserScreen extends GuiBase
         //$$                 StringUtils.translate(this.layout122
         //$$                         ? "halfmasa.gui.keymap_browser.layout_122"
         //$$                         : "halfmasa.gui.keymap_browser.layout_104")),
-        //$$                 (button, mouseButton) -> {
+        //$$                 (IButtonActionListener) (button, mouseButton) -> {
         //$$                     this.layout122 = !this.layout122;
         //$$                     this.initGui();
         //$$                 });
@@ -408,7 +417,7 @@ public final class KeymapBrowserScreen extends GuiBase
         //$$                 StringUtils.translate(this.showConflictsOnly
         //$$                         ? "halfmasa.gui.keymap_browser.show_all"
         //$$                         : "halfmasa.gui.keymap_browser.conflicts_only")),
-        //$$                 (button, mouseButton) -> {
+        //$$                 (IButtonActionListener) (button, mouseButton) -> {
         //$$                     this.showConflictsOnly = !this.showConflictsOnly;
         //$$                     this.refilter();
         //$$                     this.initGui();
@@ -417,7 +426,7 @@ public final class KeymapBrowserScreen extends GuiBase
         //$$                 StringUtils.translate(this.allGroupsCollapsed()
         //$$                         ? "halfmasa.gui.keymap_browser.expand_all"
         //$$                         : "halfmasa.gui.keymap_browser.fold_all")),
-        //$$                 (button, mouseButton) -> {
+        //$$                 (IButtonActionListener) (button, mouseButton) -> {
         //$$                     if (this.allGroupsCollapsed())
         //$$                     {
         //$$                         this.collapsedGroups.clear();
@@ -442,10 +451,10 @@ public final class KeymapBrowserScreen extends GuiBase
         //$$ int bottom = this.getScreenHeight() - 28;
         //$$ this.addButton(this.browserButton(10, bottom, 110, 20,
         //$$         StringUtils.translate("halfmasa.gui.keymap_browser.open_editor")),
-        //$$         (button, mouseButton) -> GuiBase.openGui(new KeybindCustomizationScreen()));
+        //$$         (IButtonActionListener) (button, mouseButton) -> GuiBase.openGui(new KeybindCustomizationScreen()));
         //$$ this.addButton(this.browserButton(126, bottom, 74, 20,
         //$$         StringUtils.translate("halfmasa.gui.keymap_browser.done")),
-        //$$         (button, mouseButton) -> this.onClose());
+        //$$         (IButtonActionListener) (button, mouseButton) -> this.onClose());
         //#endif
     }
 
@@ -468,13 +477,21 @@ public final class KeymapBrowserScreen extends GuiBase
 
         @Override
         //#if MC >= 1.21.11
+        //#if MC >= 26.4
+        //$$ public void render(GuiContext graphics, boolean selected)
+        //#else
         public void render(GuiContext graphics, int mouseX, int mouseY, boolean selected)
+        //#endif
         //#elseif MC >= 1.21.8
         //$$ public void render(GuiGraphics graphics, int mouseX, int mouseY, boolean selected)
         //#else
         //$$ public void render(int mouseX, int mouseY, boolean selected, GuiGraphics graphics)
         //#endif
         {
+            //#if MC >= 26.4
+            //$$ int mouseX = graphics.mouseX();
+            //$$ int mouseY = graphics.mouseY();
+            //#endif
             if (!this.visible) return;
             this.hovered = this.isMouseOver(mouseX, mouseY);
             int background = this.hovered && this.enabled ? 0xB0404A5C : 0x80202632;
@@ -493,14 +510,27 @@ public final class KeymapBrowserScreen extends GuiBase
 
     @Override
     //#if MC >= 26.0
+    //#if MC >= 26.4
+    //$$ public void extractRenderState(GuiGraphicsExtractor graphics)
+    //#else
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#else
     //$$ public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float partialTick = graphics.partialTicks();
+        //#endif
         this.hoveredEntry = null;
         //#if MC >= 26.0
+        //#if MC >= 26.4
+        //$$ super.extractRenderState(graphics);
+        //#else
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        //#endif
         //#else
         //$$ super.render(graphics, mouseX, mouseY, partialTick);
         //#endif
@@ -1335,7 +1365,11 @@ public final class KeymapBrowserScreen extends GuiBase
     //#if MC >= 1.21.11
     @Override
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ protected void drawContents(GuiContext graphics)
+    //#else
     protected void drawContents(GuiContext graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#else
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
@@ -1344,6 +1378,11 @@ public final class KeymapBrowserScreen extends GuiBase
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float partialTick = graphics.partialTicks();
+        //#endif
         int listTop = this.listTop();
         int listBottom = this.listBottom();
         List<DisplayRow> rows = this.displayedRows();

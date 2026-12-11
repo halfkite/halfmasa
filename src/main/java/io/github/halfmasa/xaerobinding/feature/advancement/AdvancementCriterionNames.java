@@ -1,9 +1,13 @@
-//#if MC >= 1.21.11
+//#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.feature.advancement;
 
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+//#if MC >= 1.21.11
 import net.minecraft.resources.Identifier;
+//#else
+//$$ import net.minecraft.resources.ResourceLocation;
+//#endif
 
 public final class AdvancementCriterionNames {
     private static final String TRIM_PREFIX = "armor_trimmed_";
@@ -12,7 +16,11 @@ public final class AdvancementCriterionNames {
     private AdvancementCriterionNames() {
     }
 
+    //#if MC >= 1.21.11
     public static Component resolve(Identifier advancement, String criterion, boolean singleCriterion,
+    //#else
+    //$$ public static Component resolve(ResourceLocation advancement, String criterion, boolean singleCriterion,
+    //#endif
                                     Component description) {
         Language language = Language.getInstance();
         String explicit = advancement.toLanguageKey("halfmasa.advancement.criterion").replace('/', '.')
@@ -37,11 +45,19 @@ public final class AdvancementCriterionNames {
                 || advancement.equals("adventure/trim_with_any_armor_pattern"))
                 && criterion.startsWith(TRIM_PREFIX) && criterion.endsWith(TRIM_SUFFIX)) {
             String pattern = criterion.substring(TRIM_PREFIX.length(), criterion.length() - TRIM_SUFFIX.length());
+            //#if MC >= 1.21.11
             Identifier id = Identifier.tryParse(pattern);
+            //#else
+            //$$ ResourceLocation id = ResourceLocation.tryParse(pattern);
+            //#endif
             return id == null ? null : id.toLanguageKey("trim_pattern");
         }
 
+        //#if MC >= 1.21.11
         Identifier id = Identifier.tryParse(criterion);
+        //#else
+        //$$ ResourceLocation id = ResourceLocation.tryParse(criterion);
+        //#endif
         if (id == null) {
             return null;
         }

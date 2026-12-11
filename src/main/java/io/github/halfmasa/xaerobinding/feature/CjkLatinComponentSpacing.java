@@ -29,7 +29,11 @@ public final class CjkLatinComponentSpacing
                 previous[0] = text.codePointBefore(text.length());
             }
             return Optional.empty();
+        //#if MC >= 26.4
+        //$$ }, null, Style.EMPTY);
+        //#else
         }, Style.EMPTY);
+        //#endif
         return result;
     }
 }

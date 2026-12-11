@@ -91,7 +91,11 @@ public final class KeybindPieScreen extends GuiBase
     //#if MC >= 1.21.11
     @Override
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ protected void drawScreenBackground(GuiContext graphics)
+    //#else
     protected void drawScreenBackground(GuiContext graphics, int mouseX, int mouseY)
+    //#endif
     //#else
     //$$ protected void drawScreenBackground(GuiGraphics graphics, int mouseX, int mouseY)
     //#endif
@@ -100,6 +104,10 @@ public final class KeybindPieScreen extends GuiBase
     //$$ protected void drawScreenBackground(GuiGraphics graphics, int mouseX, int mouseY)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //#endif
         //#if MC < 1.21.1
         //$$ if (Configs.KEYBIND_BLUR_BACKGROUND.getBooleanValue() ||
         //$$     Configs.KEYBIND_DARKEN_BACKGROUND.getBooleanValue())
@@ -116,7 +124,11 @@ public final class KeybindPieScreen extends GuiBase
     //#if MC >= 1.21.11
     @Override
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ protected void drawContents(GuiContext graphics)
+    //#else
     protected void drawContents(GuiContext graphics, int mouseX, int mouseY, float partialTick)
+    //#endif
     //#else
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
@@ -125,6 +137,11 @@ public final class KeybindPieScreen extends GuiBase
     //$$ protected void drawContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     //#endif
     {
+        //#if MC >= 26.4
+        //$$ int mouseX = graphics.mouseX();
+        //$$ int mouseY = graphics.mouseY();
+        //$$ float partialTick = graphics.partialTicks();
+        //#endif
         //#if MC >= 1.21.1
         if (this.listMode())
         {

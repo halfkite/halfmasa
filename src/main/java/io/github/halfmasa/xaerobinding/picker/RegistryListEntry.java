@@ -1,6 +1,7 @@
 //#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.picker;
 
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.Set;
 import fi.dy.masa.malilib.gui.GuiStringListEdit;
 import fi.dy.masa.malilib.gui.widgets.WidgetListStringListEdit;
@@ -24,20 +25,32 @@ public final class RegistryListEntry extends WidgetStringListEditEntry {
         super(x,y,width,height,index,odd,initial,def,parent);
         this.screen=screen;this.kinds=kinds;
         addButton(new RegistryPickerButton(x + width - 18, y + 1, 16, 20),
-                (button, mouse) -> open());
+                (IButtonActionListener) (button, mouse) -> open());
     }
     @Override protected int addTextField(int x,int y,int resetX,int width,int height,String value){
         return super.addTextField(x+20,y,resetX-18,width-38,height,value);
     }
     //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ @Override public void render(GuiContext ctx, boolean selected){
+    //#else
     @Override public void render(GuiContext ctx,int mx,int my,boolean selected){
+    //#endif
     //#elseif MC >= 1.21.8
     //$$ @Override public void render(GuiGraphics ctx,int mx,int my,boolean selected){
     //#else
     //$$ @Override public void render(int mx, int my, boolean selected, GuiGraphics ctx) {
     //#endif
+        //#if MC >= 26.4
+        //$$ int mx = ctx.mouseX();
+        //$$ int my = ctx.mouseY();
+        //#endif
         //#if MC >= 1.21.8
+        //#if MC >= 26.4
+        //$$ super.render(ctx, selected);
+        //#else
         super.render(ctx,mx,my,selected);
+        //#endif
         //#else
         //$$ super.render(mx, my, selected, ctx);
         //#endif

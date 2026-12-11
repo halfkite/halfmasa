@@ -25,7 +25,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClassicPauseScreenMixin extends Screen
 {
     @Shadow @Final private boolean showPauseMenu;
+    //#if MC < 26.4
     @Shadow private Button disconnectButton;
+    //#endif
     @Unique private List<AbstractButton> halfmasa$laidOut = List.of();
     @Unique private ClassicModsButton halfmasa$modsButton;
     @Unique private int halfmasa$layoutWidth, halfmasa$layoutHeight;
@@ -91,12 +93,17 @@ public abstract class ClassicPauseScreenMixin extends Screen
     @Unique
     private Role halfmasa$role(AbstractButton button)
     {
+        //#if MC < 26.4
         if (button == this.disconnectButton) return Role.EXIT;
+        //#endif
         if (button instanceof ClassicModsButton || button.getClass().getName().startsWith("com.terraformersmc.modmenu.gui.widget.")) return Role.MODS;
         if (button.getMessage().getContents() instanceof TranslatableContents text)
         {
             return switch (text.getKey()) {
                 case "menu.returnToGame" -> Role.RETURN;
+                //#if MC >= 26.4
+                //$$ case "menu.disconnect", "menu.returnToMenu" -> Role.EXIT;
+                //#endif
                 case "gui.advancements" -> Role.ADVANCEMENTS;
                 case "gui.stats" -> Role.STATS;
                 case "menu.options" -> Role.OPTIONS;

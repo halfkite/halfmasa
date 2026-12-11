@@ -1,4 +1,4 @@
-//#if MC >= 1.21.11
+//#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.feature.advancement;
 
 import io.github.halfmasa.xaerobinding.config.Configs;

@@ -1,6 +1,7 @@
 //#if MC >= 1.21.1
 package io.github.halfmasa.xaerobinding.favorites;
 
+import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import java.util.List;
 import fi.dy.masa.malilib.gui.GuiConfigsBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
@@ -54,7 +55,7 @@ public final class MasaFavoritesScreen extends GuiConfigsBase implements ScrollC
         var button = new ButtonGeneric(x, y, width, 20, this.sourceLabel(text, width));
         button.setHoverStrings(MasaConfigCatalog.sourceName(mod),
                 StringUtils.translate(entry == null ? "halfmasa.gui.favorites.open_source_tooltip" : "halfmasa.gui.favorites.open_option"));
-        button.setActionListener((clicked, mouse) -> {
+        button.setActionListener((IButtonActionListener) (clicked, mouse) -> {
             if (mouse == MasaFavoriteButton.LEFT_MOUSE && canJumpToSource()) MasaConfigNavigation.open(this, mod, entry);
         });
         return button;

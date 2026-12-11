@@ -21,13 +21,22 @@ public abstract class FastLevelLoadingScreenMixin
     //#if MC >= 26.1
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void halfmasa_closeWorldLoadingScreen(
+            //#if MC >= 26.4
+            //$$ GuiGraphicsExtractor graphics, CallbackInfo ci)
+            //#else
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
+            //#endif
     //#else
     //$$ @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     //$$ private void halfmasa_closeWorldLoadingScreen(
     //$$         GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
     //#endif
     {
+                //#if MC >= 26.4
+                //$$ int mouseX = graphics.mouseX();
+                //$$ int mouseY = graphics.mouseY();
+                //$$ float partialTick = graphics.partialTicks();
+                //#endif
         if (!Configs.FAST_WORLD_LOADING_SCREEN.getBooleanValue())
         {
             return;
