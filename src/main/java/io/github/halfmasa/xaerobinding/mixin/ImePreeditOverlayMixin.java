@@ -35,8 +35,12 @@ public abstract class ImePreeditOverlayMixin
     //#else
     //$$ @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     //#endif
+    //#if MC >= 26.4
+    //$$ private void halfmasa_replacePreeditRender(CallbackInfo ci)
+    //#else
     private void halfmasa_replacePreeditRender(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
             float tickDelta, CallbackInfo ci)
+    //#endif
     {
         if (Ime261Compat.cancelVanillaPreeditRender())
         {

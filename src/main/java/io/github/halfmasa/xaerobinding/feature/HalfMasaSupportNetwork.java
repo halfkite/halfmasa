@@ -15,8 +15,7 @@ public final class HalfMasaSupportNetwork {
     public static void initialize() { ClientLifecycleEvents.CLIENT_STARTED.register(client -> register()); }
     @SuppressWarnings({"rawtypes","unchecked"}) private static Constructor<?> type(PayloadTypeRegistry registry,
             CustomPacketPayload.Type id, StreamCodec codec, Class own, String name, Class<?>... parameters) throws ReflectiveOperationException {
-        Object existing = registry.getClass().getMethod("get",CustomPacketPayload.Type.class).invoke(registry,id);
-        if (existing != null) return Class.forName("carpet.fga.HalfMasaSupportPayloads$" + name).getConstructor(parameters);
+        if (io.github.halfmasa.xaerobinding.compat.FabricPlayCompat.hasCodec(registry, id)) return Class.forName("carpet.fga.HalfMasaSupportPayloads$" + name).getConstructor(parameters);
         registry.register(id,codec); return own.getConstructor(parameters);
     }
     @SuppressWarnings({"rawtypes","unchecked"}) private static void register() {

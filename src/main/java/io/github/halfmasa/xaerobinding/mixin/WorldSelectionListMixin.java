@@ -307,7 +307,11 @@ public abstract class WorldSelectionListMixin extends ObjectSelectionList<WorldS
 
     //#if MC >= 26.1
     @Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
+    //#if MC >= 26.4
+    //$$ private void halfmasa$refreshScannedRoots(CallbackInfo ci)
+    //#else
     private void halfmasa$refreshScannedRoots(GuiGraphicsExtractor graphics, int x, int y, float delta, CallbackInfo ci)
+    //#endif
     //#else
     //$$ @Inject(method = "renderWidget", at = @At("HEAD"))
     //$$ private void halfmasa$refreshScannedRoots(GuiGraphics graphics, int x, int y, float delta, CallbackInfo ci)
@@ -320,13 +324,21 @@ public abstract class WorldSelectionListMixin extends ObjectSelectionList<WorldS
 
     //#if MC >= 26.1
     @Inject(method = "extractWidgetRenderState", at = @At("TAIL"))
+    //#if MC >= 26.4
+    //$$ private void halfmasa$drawWorldControls(GuiGraphicsExtractor graphics, CallbackInfo ci)
+    //#else
     private void halfmasa$drawWorldControls(GuiGraphicsExtractor graphics, int x, int y, float delta, CallbackInfo ci)
+    //#endif
     //#else
     //$$ @Inject(method = "renderWidget", at = @At("TAIL"))
     //$$ private void halfmasa$drawWorldControls(GuiGraphics graphics, int x, int y, float delta, CallbackInfo ci)
     //#endif
     {
         if (!this.halfmasa$managed()) return;
+        //#if MC >= 26.4
+        //$$ int x = graphics.mouseX();
+        //$$ int y = graphics.mouseY();
+        //#endif
         if (this.halfmasa$dropMessage != null && Util.getMillis() < this.halfmasa$dropMessageUntil)
         {
             int center = getX() + getWidth() / 2;

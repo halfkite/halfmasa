@@ -1,7 +1,8 @@
-"""Exercise the 26.3 favorites UI and persistence in an isolated production client."""
+"""Exercise the favorites UI and persistence in an isolated production client."""
 import argparse
 from datetime import datetime
 import hashlib
+import os
 import json
 from pathlib import Path
 import shutil
@@ -31,6 +32,7 @@ import io.github.halfmasa.xaerobinding.favorites.*;
 import io.github.halfmasa.xaerobinding.gui.*;
 import io.github.halfmasa.xaerobinding.compat.MinecraftClientCompat;
 import io.github.halfmasa.xaerobinding.mixin.GuiListBaseAccessor;
+import io.github.halfmasa.xaerobinding.mixin.RegistryPickerVisibleRowsAccessor;
 public class FavoritesSmoke implements ClientModInitializer {
  static final boolean BASE_ONLY=Boolean.getBoolean("favorites.baseOnly");
  static int stage,frames,wait; static boolean done;
@@ -164,7 +166,9 @@ public class FavoritesSmoke implements ClientModInitializer {
   return (boolean)MasaConfigNavigation.class.getMethod("isHighlighted",Object.class,IConfigBase.class).invoke(null,page,config);
  }
  static WidgetListConfigOptions list(GuiConfigsBase s){return (WidgetListConfigOptions)((GuiListBaseAccessor)(Object)s).halfmasa$getListWidget();}
- static List<WidgetConfigOption> rows(GuiConfigsBase s)throws Exception{return (List<WidgetConfigOption>)field(WidgetListBase.class,"listWidgets").get(list(s));}
+ static List<WidgetConfigOption> rows(GuiConfigsBase s){
+  return ((RegistryPickerVisibleRowsAccessor)(Object)list(s)).halfmasa$pickerRows().stream().map(WidgetConfigOption.class::cast).toList();
+ }
  static WidgetConfigOption visibleRow(GuiConfigsBase screen,IConfigBase config)throws Exception{
   var visible=rows(screen).stream().filter(r->r.getEntry().getConfig()==config).findFirst();
   if(visible.isPresent())return visible.get();
@@ -198,7 +202,12 @@ public class FavoritesSmoke implements ClientModInitializer {
  static void screenshot(Minecraft mc){net.minecraft.client.Screenshot.grab(mc,false);}
  static String value(MasaConfigCatalog.Entry e){var state=new com.google.gson.JsonObject();state.add("value",e.identity().getAsJsonElement());if(e.editable() instanceof fi.dy.masa.malilib.hotkeys.IHotkey hotkey&&hotkey.getKeybind()!=null)state.add("hotkey",hotkey.getKeybind().getAsJsonElement());return state.toString();}
  public static void frame(Minecraft mc){
-  if(done)return;frames++;if(frames>1800){System.out.println("FAVORITES_FAIL timeout stage="+stage);done=true;mc.stop();return;}
+  if(done)return;
+  if(stage == 0 && (frames == 300 || frames == 1200)){
+   System.out.println("FAVORITES_WAIT screen="+MinecraftClientCompat.getScreen(mc)+" overlay="+mc.gui.overlay());
+   screenshot(mc);
+  }
+  if(++frames>1800){System.out.println("FAVORITES_FAIL timeout stage="+stage);done=true;mc.stop();return;}
   try{
    if(stage==0){if(!(MinecraftClientCompat.getScreen(mc) instanceof TitleScreen)||mc.gui.overlay()!=null)return;
     title=(TitleScreen)MinecraftClientCompat.getScreen(mc);
@@ -586,17 +595,37 @@ def main():
     directory = ROOT / 'build/masa-favorites-tests' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     classes = directory / 'classes'
     classes.mkdir(parents=True)
-    cp = compat.classpath(args.version, args.artifact)
+    game = directory / 'game'
+    (game / 'mods').mkdir(parents=True)
+    (game / 'config').mkdir()
+    (game / 'build').mkdir()
+    mod = directory / 'favorites-smoke.jar'
+    command = None
+    if args.version == '26.4':
+        args.loader_version = '0.20.1'
+        command = startup.production_command(args, game, mod)
+        cp = os.pathsep.join([command[command.index('-cp') + 1], *map(str, (game / 'mods').glob('*.jar')),
+                               *(str(p.resolve()) for p in args.extra_mod)])
+    else:
+        cp = compat.classpath(args.version, args.artifact)
     sources = []
     for name, source in [('FavoritesSmoke', SOURCE), ('FrameMixin', FRAME)]:
+        if args.version == '26.4':
+            source = source.replace('ScanCodes.SCAN_F8,0))', 'ScanCodes.SCAN_F8,0,false))')
+            if any(p.name.startswith('modmenu-') for p in args.extra_mod):
+                source = source.replace('    boolean restart=Boolean.getBoolean("favorites.restart");', """
+    var factory = new io.github.halfmasa.xaerobinding.compat.ModMenuIntegration().getModConfigScreenFactory();
+    MinecraftClientCompat.setScreen(mc, factory.create(title));
+    check(MinecraftClientCompat.getScreen(mc) instanceof HalfMasaConfigScreen, "Mod Menu opens the HalfMasa config screen");
+    MinecraftClientCompat.setScreen(mc, title);
+    boolean restart=Boolean.getBoolean("favorites.restart");""")
         file = directory / (name + '.java')
-        file.write_text(compat.source(source, args.version, cp).replace('fi.dy.masa.malilib.util.input.ScanCodes.OFFSET_MOUSE_LEFT', 'com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT').replace('fi.dy.masa.malilib.util.input.ScanCodes.OFFSET_MOUSE_RIGHT', 'com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT').replace('fi.dy.masa.malilib.util.input.ScanCodes.SCAN_F8', 'org.lwjgl.glfw.GLFW.GLFW_KEY_F8') if args.version != '26.3' else source, encoding='utf-8')
+        file.write_text(compat.source(source, args.version, cp).replace('fi.dy.masa.malilib.util.input.ScanCodes.OFFSET_MOUSE_LEFT', 'com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT').replace('fi.dy.masa.malilib.util.input.ScanCodes.OFFSET_MOUSE_RIGHT', 'com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT').replace('fi.dy.masa.malilib.util.input.ScanCodes.SCAN_F8', 'org.lwjgl.glfw.GLFW.GLFW_KEY_F8') if args.version not in ('26.3','26.4') else source, encoding='utf-8')
         sources.append(str(file))
     result = subprocess.run([str(args.java_home / 'bin/javac.exe'), '-proc:none', '-encoding', 'UTF-8', '-cp', cp,
                              '-d', str(classes), *sources], capture_output=True)
     if result.returncode:
         raise RuntimeError(result.stderr.decode(errors='replace'))
-    mod = directory / 'favorites-smoke.jar'
     with zipfile.ZipFile(mod, 'w', zipfile.ZIP_DEFLATED) as jar:
         for file in classes.rglob('*.class'):
             jar.write(file, file.relative_to(classes).as_posix())
@@ -607,12 +636,8 @@ def main():
             'package': 'io.github.halfmasa.favoritessmoke.mixin', 'compatibilityLevel': 'JAVA_21' if args.version.startswith('1.21.') else 'JAVA_25',
             'client': ['FrameMixin'], 'injectors': {'defaultRequire': 1}}))
     mod = compat.remap_fixture(args.version, args.java_home, mod, cp, directory)
-    game = directory / 'game'
-    (game / 'mods').mkdir(parents=True)
-    (game / 'config').mkdir()
-    (game / 'build').mkdir()
     api_version = compat.api_version(args.version)
-    api = next(p for p in (Path('C:/Users/28656') / ('.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/' + api_version)).glob('*/*.jar') if not p.name.endswith('-sources.jar'))
+    api = next(p for p in (Path.home() / ('.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/' + api_version)).glob('*/*.jar') if not p.name.endswith('-sources.jar'))
     shutil.copy2(api, game / 'mods' / api.name)
     for extra in args.extra_mod:
         shutil.copy2(extra, game / 'mods' / extra.name)
@@ -648,7 +673,8 @@ def main():
     for restart in [False, True]:
         # production_command creates natives each time; retain the first resolved command for restart.
         if not restart:
-            command = startup.production_command(args, game, mod)
+            if command is None:
+                command = startup.production_command(args, game, mod)
             if args.malilib:
                 for installed in (game / 'mods').glob('*.jar'):
                     with zipfile.ZipFile(installed) as candidate:

@@ -28,7 +28,11 @@ public abstract class OnlineServerEntryMixin extends ObjectSelectionList.Entry<S
 
     //#if MC >= 26.1
     @Shadow
+    //#if MC >= 26.4
+    //$$ public abstract void extractContent(GuiGraphicsExtractor guiGraphics, boolean hovered);
+    //#else
     public abstract void extractContent(GuiGraphicsExtractor guiGraphics, int x, int y, boolean hovered, float tickDelta);
+    //#endif
     //#elseif MC >= 1.21.10
     //$$ @Shadow
     //$$ public abstract void renderContent(GuiGraphics guiGraphics, int x, int y, boolean hovered, float tickDelta);
@@ -84,7 +88,11 @@ public abstract class OnlineServerEntryMixin extends ObjectSelectionList.Entry<S
     //#endif
         if (!draggable_lists$isBeingDragged) return;
         //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ guiGraphics.extractWithoutMouse(() -> extractContent(guiGraphics, hovered));
+        //#else
         extractContent(guiGraphics, x, y, hovered, tickDelta);
+        //#endif
         //#elseif MC >= 1.21.10
         //$$ renderContent(guiGraphics, x, y, hovered, tickDelta);
         //#else
