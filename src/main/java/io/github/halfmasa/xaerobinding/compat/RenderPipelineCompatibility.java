@@ -8,7 +8,7 @@ public final class RenderPipelineCompatibility
 {
     private RenderPipelineCompatibility() {}
 
-    // Releases sharing the block meshing, occlusion and fluid rendering injection points.
+    // Releases verified for block meshing and occlusion.
     //#if MC >= 26.3
     private static final Set<String> SODIUM_CHUNK_VERSIONS = Set.of(
             "0.9.2", "0.9.3-beta.5", "0.9.3", "0.9.4-beta.1", "0.9.4-beta.2");
@@ -27,6 +27,12 @@ public final class RenderPipelineCompatibility
             .map(mod -> mod.getMetadata().getVersion().getFriendlyString().split("\\+", 2)[0])
             .filter(SODIUM_CHUNK_VERSIONS::contains)
             .isPresent();
+    // Sodium backports can retain the fluid pipeline while changing block meshing.
+    //#if MC < 26.1
+    //$$ public static final boolean SUPPORTED_SODIUM_FLUIDS = SODIUM_LOADED && SodiumFluidCompatibility.matches();
+    //#else
+    public static final boolean SUPPORTED_SODIUM_FLUIDS = SUPPORTED_SODIUM_CHUNKS;
+    //#endif
     public static final boolean SUPPORTED_TWEAKEROO = FabricLoader.getInstance().getModContainer("tweakeroo")
             .map(mod -> mod.getMetadata().getVersion().getFriendlyString())
             //#if MC >= 26.3

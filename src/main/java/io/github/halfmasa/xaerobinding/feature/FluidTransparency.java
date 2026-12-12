@@ -24,7 +24,8 @@ public final class FluidTransparency implements IClientTickHandler {
     private FluidTransparency() {}
 
     private static Snapshot read() {
-        if (!RenderPipelineCompatibility.supportsChunkRendering() || !Configs.FLUID_TRANSPARENCY.getBooleanValue()) return ORIGINAL;
+        if (RenderPipelineCompatibility.SODIUM_LOADED && !RenderPipelineCompatibility.SUPPORTED_SODIUM_FLUIDS) return ORIGINAL;
+        if (!Configs.FLUID_TRANSPARENCY.getBooleanValue()) return ORIGINAL;
         return new Snapshot(settingFactor(true), settingFactor(false));
     }
 

@@ -55,7 +55,7 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
             return !io.github.halfmasa.xaerobinding.compat.RenderPipelineCompatibility.SODIUM_LOADED;
         if (mixinClassName.endsWith("FluidTransparencySodiumLayerMixin") ||
                 mixinClassName.endsWith("FluidTransparencySodiumColorMixin")) {
-            return io.github.halfmasa.xaerobinding.compat.RenderPipelineCompatibility.SUPPORTED_SODIUM_CHUNKS;
+            return io.github.halfmasa.xaerobinding.compat.RenderPipelineCompatibility.SUPPORTED_SODIUM_FLUIDS;
         }
         //#endif
         if (mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1).startsWith("JadeBarrel"))
