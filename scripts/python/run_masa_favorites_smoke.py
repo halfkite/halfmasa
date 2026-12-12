@@ -207,9 +207,11 @@ public class FavoritesSmoke implements ClientModInitializer {
    System.out.println("FAVORITES_WAIT screen="+MinecraftClientCompat.getScreen(mc)+" overlay="+mc.gui.overlay());
    screenshot(mc);
   }
-  if(++frames>1800){System.out.println("FAVORITES_FAIL timeout stage="+stage);done=true;mc.stop();return;}
+  // The process timeout bounds resource loading. Count UI frames only after the title screen is ready.
+  if(++frames>1800 && stage!=0){System.out.println("FAVORITES_FAIL timeout stage="+stage);done=true;mc.stop();return;}
   try{
    if(stage==0){if(!(MinecraftClientCompat.getScreen(mc) instanceof TitleScreen)||mc.gui.overlay()!=null)return;
+    frames=0;
     title=(TitleScreen)MinecraftClientCompat.getScreen(mc);
     boolean restart=Boolean.getBoolean("favorites.restart");
     if(!restart)check(!Configs.MASA_FAVORITES.getBooleanValue(),"favorites are disabled by default");
