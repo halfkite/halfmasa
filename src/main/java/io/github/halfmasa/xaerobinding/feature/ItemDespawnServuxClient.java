@@ -82,7 +82,7 @@ public final class ItemDespawnServuxClient
 
     private static boolean hasCodec(PayloadTypeRegistry<?> registry) throws ReflectiveOperationException
     {
-        return registry.getClass().getMethod("get", CustomPacketPayload.Type.class).invoke(registry, Payload.TYPE) != null;
+        return FabricPlayCompat.hasCodec(registry, Payload.TYPE);
     }
 
     public static void tick(Minecraft client, long tick)

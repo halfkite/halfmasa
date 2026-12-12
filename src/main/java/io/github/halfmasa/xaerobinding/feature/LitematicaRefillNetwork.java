@@ -83,9 +83,7 @@ public final class LitematicaRefillNetwork
             StreamCodec codec, Class<?> ownClass, String name, Class<?>... parameters)
             throws ReflectiveOperationException
     {
-        // Fabric currently exposes registry lookup through its implementation, not the public interface.
-        Object existing = registry.getClass().getMethod("get", CustomPacketPayload.Type.class).invoke(registry, type);
-        if (existing != null)
+        if (io.github.halfmasa.xaerobinding.compat.FabricPlayCompat.hasCodec(registry, type))
         {
             return Class.forName("carpet.fga.PlayerSortInventoryPayloads$" + name).getConstructor(parameters);
         }

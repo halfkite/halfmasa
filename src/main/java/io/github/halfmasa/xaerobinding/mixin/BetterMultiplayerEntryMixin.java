@@ -33,8 +33,14 @@ public abstract class BetterMultiplayerEntryMixin extends ObjectSelectionList.En
     //#if MC >= 1.21.1
     //#if MC >= 26.1
     @Inject(method = "extractContent", at = @At("TAIL"))
+    //#if MC >= 26.4
+    //$$ private void halfmasa$favoriteStar(GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci) {
+    //$$     int mouseX = graphics.mouseX();
+    //$$     int mouseY = graphics.mouseY();
+    //#else
     private void halfmasa$favoriteStar(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
             boolean hovered, float delta, CallbackInfo ci) {
+    //#endif
     //#elseif MC >= 1.21.10
     //$$ @Inject(method = "renderContent", at = @At("TAIL"))
     //$$ private void halfmasa$favoriteStar(GuiGraphics graphics, int mouseX, int mouseY,
@@ -65,7 +71,11 @@ public abstract class BetterMultiplayerEntryMixin extends ObjectSelectionList.En
     //#endif
     //#endif
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ private void halfmasa$prepareRow(CallbackInfo ci) {
+    //#else
     private void halfmasa$prepareRow(GuiGraphicsExtractor g, int x, int y, boolean hover, float delta, CallbackInfo ci) {
+    //#endif
     //#else
     //#if MC >= 1.21.10
     //$$ private void halfmasa$prepareRow(GuiGraphics g, int x, int y, boolean hover, float delta, CallbackInfo ci) {
@@ -167,7 +177,13 @@ public abstract class BetterMultiplayerEntryMixin extends ObjectSelectionList.En
     //#endif
     //#endif
     //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ private void halfmasa$details(GuiGraphicsExtractor g, boolean hover, CallbackInfo ci) {
+    //$$     int x = g.mouseX();
+    //$$     int y = g.mouseY();
+    //#else
     private void halfmasa$details(GuiGraphicsExtractor g, int x, int y, boolean hover, float delta, CallbackInfo ci) {
+    //#endif
     //#else
     //#if MC >= 1.21.10
     //$$ private void halfmasa$details(GuiGraphics g, int x, int y, boolean hover, float delta, CallbackInfo ci) {

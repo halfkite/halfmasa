@@ -38,7 +38,10 @@ public abstract class MasaFavoritesRowMixin extends WidgetConfigOptionBase<Confi
     { super(x, y, width, height, parent, wrapper, index); }
 
     @Inject(method = "render", at = @At("TAIL"))
-    //#if MC >= 1.21.11
+    //#if MC >= 26.4
+    //$$ private void halfmasa$drawSourceHighlight(fi.dy.masa.malilib.render.GuiContext context,
+    //$$         boolean selected, CallbackInfo ci)
+    //#elseif MC >= 1.21.11
     private void halfmasa$drawSourceHighlight(fi.dy.masa.malilib.render.GuiContext context,
             int mouseX, int mouseY, boolean selected, CallbackInfo ci)
     //#elseif MC >= 1.21.8
