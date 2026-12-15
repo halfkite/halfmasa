@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.10.2 · 2026-12-15 · 仅 Minecraft 26.4
+
+- 修复同时安装 MiniHUD 和 MaLiLib 0.31.0 时加载容器预览渲染器可能导致的崩溃。其他游戏版本继续使用 1.10.1。
+
+[GitHub 双语更新日志 / Bilingual release notes](docs/release_1.10.2.md)
+
 ## 1.10.1 · 2026-12-12
 
 - 修复 Minecraft 1.21.x 部分 Sodium 版本下流体透明度设置不生效的问题，按实际渲染接口判断兼容性。

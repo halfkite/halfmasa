@@ -45,8 +45,16 @@ class ReleaseMetadataTest(unittest.TestCase):
         self.assertEqual(11, len(versions))
         self.assertNotIn("1.21", versions)
         self.assertNotIn("1.21", publish_versions)
-        self.assertIn("1.21.1", publish_versions)
-        self.assertEqual(11, len(publish_versions))
+        self.assertIn("1.21.1", versions)
+
+    def test_hotfix_publishes_only_minecraft_264(self):
+        _, targets = release_metadata.load_release_settings(self.repo_root)
+        self.assertEqual(["26.4"], targets)
+        self.assertEqual(["26.4"], release_metadata.select_publish_versions(targets, "all"))
+        self.assertEqual({"include": [{"mc_version": "26.4", "java": "25"}]},
+                         release_metadata.matrix_for_versions(targets))
+        with self.assertRaises(release_metadata.MetadataError):
+            release_metadata.select_publish_versions(targets, "26.3")
 
     def test_repository_has_no_independent_121_build_references(self):
         build_gradle = (self.repo_root / "build.gradle").read_text(encoding="utf-8")
@@ -138,12 +146,12 @@ class ReleaseMetadataTest(unittest.TestCase):
         self.assertIn("curseforge_state.py clear-labels", cleanup_job)
 
     def test_all_publish_compatibility_ranges(self):
-        _, publish_versions = release_metadata.load_release_settings(self.repo_root)
+        versions, _ = release_metadata.load_release_settings(self.repo_root)
         actual = {
             version: release_metadata.project_metadata(self.repo_root, version, "1.1.6")[
                 "game_versions"
             ]
-            for version in publish_versions
+            for version in versions
         }
         self.assertEqual(
             {
@@ -163,9 +171,9 @@ class ReleaseMetadataTest(unittest.TestCase):
         )
 
     def test_matrix_is_dynamic_and_uses_java_rule(self):
-        _, publish_versions = release_metadata.load_release_settings(self.repo_root)
-        matrix = release_metadata.matrix_for_versions(publish_versions)
-        self.assertEqual(publish_versions, [item["mc_version"] for item in matrix["include"]])
+        versions, _ = release_metadata.load_release_settings(self.repo_root)
+        matrix = release_metadata.matrix_for_versions(versions)
+        self.assertEqual(versions, [item["mc_version"] for item in matrix["include"]])
         self.assertEqual("21", matrix["include"][0]["java"])
         self.assertEqual("25", matrix["include"][-1]["java"])
 
@@ -179,13 +187,13 @@ class ReleaseMetadataTest(unittest.TestCase):
         self.assertNotIn("printf '26.2\\n' > versions/mainProject", build_workflow)
 
     def test_target_selection_rejects_removed_and_duplicate_projects(self):
-        _, publish_versions = release_metadata.load_release_settings(self.repo_root)
+        versions, _ = release_metadata.load_release_settings(self.repo_root)
         with self.assertRaises(release_metadata.MetadataError):
-            release_metadata.select_publish_versions(publish_versions, "1.21")
+            release_metadata.select_publish_versions(versions, "1.21")
         with self.assertRaises(release_metadata.MetadataError):
-            release_metadata.select_publish_versions(publish_versions, "1.21.1,1.21.1")
+            release_metadata.select_publish_versions(versions, "1.21.1,1.21.1")
         self.assertEqual(
-            ["1.21.1"], release_metadata.select_publish_versions(publish_versions, "1.21.1")
+            ["1.21.1"], release_metadata.select_publish_versions(versions, "1.21.1")
         )
 
     def test_1211_metadata_preserves_121_runtime_support(self):
