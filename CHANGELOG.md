@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.10.3 · 2026-12-20 · Minecraft 26.4 / 26.4.1
+
+- 新增 Minecraft 26.4.1 支持，与 26.4 共用同一个 Fabric 安装包。26.4.1 推荐搭配 MaLiLib 0.31.1 和可选的 MiniHUD 0.42.1。
+
+[GitHub 双语更新日志 / Bilingual release notes](docs/release_1.10.3.md)
+
 ## 1.10.2 · 2026-12-15 · 仅 Minecraft 26.4
 
 - 修复同时安装 MiniHUD 和 MaLiLib 0.31.0 时加载容器预览渲染器可能导致的崩溃。其他游戏版本继续使用 1.10.1。
