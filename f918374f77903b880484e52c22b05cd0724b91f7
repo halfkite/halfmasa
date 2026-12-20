@@ -1,0 +1,16 @@
+{
+  "curseforge_project_id": "1661919",
+  "files": [
+    {
+      "build_project": "26.4",
+      "curseforge_file_id": "10468814",
+      "github_asset_id": 910897792,
+      "jar_name": "halfmasa-1.10.3-mc26.4-26.4.1.jar",
+      "sha256": "4fbff0949a281ea55be16cda33077448b1af203dd68180fb50d55fcc9e6d8cb7"
+    }
+  ],
+  "release_commit": "f918374f77903b880484e52c22b05cd0724b91f7",
+  "repository": "halfkite/halfmasa",
+  "schema": 1,
+  "tag": "1.10.3"
+}
