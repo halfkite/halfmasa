@@ -2,17 +2,17 @@
 import argparse
 from datetime import datetime, timedelta, timezone
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import time
 import zipfile
 
+import port_smoke_compat as compat
 import run_startup_smoke as startup
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = r'''
+WORLD_SETUP = r'''
 package io.github.halfmasa.despawnsmoke;
 import java.util.*;
 import net.fabricmc.api.ClientModInitializer;
@@ -53,7 +53,8 @@ public class DespawnSmoke implements ClientModInitializer {
    if(stage==1){
     if(mc.player==null||mc.level==null||mc.getSingleplayerServer()==null)return;
     if(++waited<60)return;waited=0;
-    var ready=ItemDespawnServuxClient.class.getDeclaredField("ready");ready.setAccessible(true);
+'''
+SOURCE = WORLD_SETUP + r'''    var ready=ItemDespawnServuxClient.class.getDeclaredField("ready");ready.setAccessible(true);
     check(ready.getBoolean(null)!=FabricLoader.getInstance().isModLoaded("minihud"),"incorrect Servux channel ownership");
     MinecraftClientCompat.setScreen(mc,null);mc.player.setYRot(180);mc.player.setXRot(20);
     var server=mc.getSingleplayerServer();stage=2;
@@ -123,32 +124,99 @@ public class DespawnSmoke implements ClientModInitializer {
 '''
 
 
+# Count completed label draws, not just snapshots. A replacement renderer can
+# cancel the vanilla method after a valid timer has already been calculated.
+LEGACY_SOURCE = WORLD_SETUP.replace('import fi.dy.masa.malilib.interfaces.IDataSyncer;', '') + r'''
+    MinecraftClientCompat.setScreen(mc,null);
+    mc.player.setYRot(180);mc.player.setXRot(15);
+    item=new ItemEntity(mc.level,mc.player.getX(),mc.player.getY()+0.15,mc.player.getZ()-4,new ItemStack(Items.DIAMOND),0,0,0);
+    item.setNoGravity(true);item.setNeverPickUp();mc.level.addEntity(item);
+    stage=2;return;
+   }
+   if(mc.level==null||mc.player==null||++waited<50)return;
+   waited=0;
+   if(stage==2){
+    var text=ItemDespawnTimerService.getInstance().labelFor(item);
+    check(text!=null,"missing timer data");
+    System.out.println("TIMER_DATA "+text.getString()+" frame draws="+draws);
+    net.minecraft.client.Screenshot.grab(mc.gameDirectory,mc.getMainRenderTarget(),message->{});
+    stage++;return;
+   }
+   boolean enabled=stage!=4, hidden=stage==6;
+   Configs.ITEM_DESPAWN_TIMER.setBooleanValue(enabled);
+   Configs.ITEM_DESPAWN_THROUGH_WALLS.setBooleanValue(stage==5);
+   Configs.ITEM_DESPAWN_DISPLAY.setOptionListValue(hidden?AggregationCountDisplayMode.HIDDEN:AggregationCountDisplayMode.ALWAYS);
+   draws=0;
+   var pose=new com.mojang.blaze3d.vertex.PoseStack();
+   mc.getEntityRenderDispatcher().render(item,0,0,-4,0,0,pose,mc.renderBuffers().bufferSource(),net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+   System.out.println("TIMER_DRAW stage="+stage+" draws="+draws);
+   check(draws==(enabled&&!hidden?1:0),"timer draw count "+draws+" stage "+stage);
+   check(pose.clear(),"unbalanced pose");
+   if(!hidden){
+    // Re-enabling needs a client tick to repopulate the timer cache.
+    Configs.ITEM_DESPAWN_TIMER.setBooleanValue(true);stage++;return;
+   }
+   System.out.println("DESPAWN_WORLD_PASS");mc.stop();
+  }catch(Throwable failure){failure.printStackTrace();mc.stop();}
+ }
+ private ItemEntity item;
+ public static int draws;
+}
+'''
+
+DRAW_PROBE = r'''
+package io.github.halfmasa.despawnsmoke.mixin;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+@Mixin(targets="io.github.halfmasa.xaerobinding.feature.ItemDespawnLabelRenderer",remap=false)
+public class DrawProbe {
+ @Inject(method="render",at=@At("TAIL"),remap=false)
+ private static void afterDraw(CallbackInfo ci){io.github.halfmasa.despawnsmoke.DespawnSmoke.draws++;}
+}
+'''
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--artifact", type=Path, required=True)
     parser.add_argument("--java-home", type=Path, default=Path("C:/Program Files/Java/jdk-25.0.3"))
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--extra-mod", action="append", type=Path, default=[])
+    parser.add_argument("--version", choices=("26.3", "1.21.1"), default="26.3")
+    parser.add_argument("--loader-version")
     args = parser.parse_args()
     args.artifact = args.artifact.resolve()
-    args.version = "26.3"
-    directory = ROOT / "build/despawn-world-tests" / datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d-%H%M%S")
+    legacy = args.version == "1.21.1"
+    directory = ROOT / "build/despawn-world-tests" / datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d-%H%M%S-%f")
     directory.mkdir(parents=True)
     source = directory / "DespawnSmoke.java"
-    source.write_text(SOURCE, encoding="utf-8")
+    cp = compat.classpath(args.version, args.artifact)
+    sources = [source]
+    if legacy:
+        probe = directory / "DrawProbe.java"
+        probe.write_text(DRAW_PROBE, encoding="utf-8")
+        sources.append(probe)
+    source.write_text(compat.source(LEGACY_SOURCE, args.version, cp) if legacy else SOURCE, encoding="utf-8")
     classes = directory / "classes"
     classes.mkdir()
-    cp = str(ROOT / "versions/26.3/build/classes/java/main") + os.pathsep + (ROOT / "build/port-classpath-26.3.txt").read_text(encoding="utf-8")
-    subprocess.run([str(args.java_home / "bin/javac.exe"), "-proc:none", "-encoding", "UTF-8", "-cp", cp, "-d", str(classes), str(source)], check=True)
+    subprocess.run([str(args.java_home / "bin/javac.exe"), "-proc:none", "-encoding", "UTF-8", "-cp", cp, "-d", str(classes), *map(str, sources)], check=True)
     mod = directory / "despawn-smoke.jar"
     with zipfile.ZipFile(mod, "w", zipfile.ZIP_DEFLATED) as jar:
         for path in classes.rglob("*.class"):
             jar.write(path, path.relative_to(classes).as_posix())
-        jar.writestr("fabric.mod.json", json.dumps({"schemaVersion": 1, "id": "halfmasa_despawn_smoke", "version": "1.0", "environment": "client", "entrypoints": {"client": ["io.github.halfmasa.despawnsmoke.DespawnSmoke"]}}))
+        metadata = {"schemaVersion": 1, "id": "halfmasa_despawn_smoke", "version": "1.0", "environment": "client", "entrypoints": {"client": ["io.github.halfmasa.despawnsmoke.DespawnSmoke"]}}
+        if legacy:
+            metadata["mixins"] = ["despawn-probe.json"]
+            jar.writestr("despawn-probe.json", json.dumps({"required": True, "package": "io.github.halfmasa.despawnsmoke.mixin",
+                "compatibilityLevel": "JAVA_21", "client": ["DrawProbe"]}))
+        jar.writestr("fabric.mod.json", json.dumps(metadata))
+    mod = compat.remap_fixture(args.version, args.java_home, mod, cp, directory)
     game = directory / "game"
     (game / "mods").mkdir(parents=True)
-    (game / "options.txt").write_text("enableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\npauseOnLostFocus:false\n", encoding="utf-8")
-    api = next((Path.home() / ".gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/0.161.0+26.3").glob("*/*.jar"))
+    (game / "options.txt").write_text("onboardAccessibility:false\nsoundCategory_master:0.0\nguiScale:1\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\npauseOnLostFocus:false\n", encoding="utf-8")
+    api_dir = Path.home() / f".gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/{compat.api_version(args.version)}"
+    api = next(p for p in api_dir.glob("*/*.jar") if not p.name.endswith(("-sources.jar", "-javadoc.jar")))
     shutil.copy2(api, game / "mods" / api.name)
     for extra in args.extra_mod:
         shutil.copy2(extra, game / "mods" / extra.name)
@@ -157,7 +225,7 @@ def main():
     started = time.monotonic()
     timed_out = False
     with log_path.open("w", encoding="utf-8") as output:
-        process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+        process = subprocess.Popen(command, cwd=game, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
         try:
             code = process.wait(timeout=args.timeout)
         except subprocess.TimeoutExpired:

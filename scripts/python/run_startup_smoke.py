@@ -89,6 +89,7 @@ public abstract class ClientSmokeMixin {
      try {renderer=Class.forName("net.minecraft.client.renderer.entity.ItemEntityRenderer");}
      catch(ClassNotFoundException production) {renderer=halfmasaSmoke$itemRendererClass(this);}
      Method extract=java.util.Arrays.stream(renderer.getDeclaredMethods()).filter(method -> method.getName().contains("halfmasa$extractTimer")).findFirst().orElse(null);
+     if(extract==null) renderer=halfmasaSmoke$itemRendererClass(this);
      if(extract!=null) {
       Object state=extract.getParameterTypes()[1].getConstructor().newInstance();
       Class<?> labelState=Class.forName("io.github.halfmasa.xaerobinding.feature.ItemDespawnLabelState");
@@ -157,6 +158,7 @@ public abstract class ClientSmokeMixin {
   Object dispatcher;
   try {dispatcher=client.getClass().getMethod("getEntityRenderDispatcher").invoke(client);}
   catch(NoSuchMethodException production) {dispatcher=client.getClass().getMethod("method_1561").invoke(client);}
+  if(java.util.Arrays.stream(dispatcher.getClass().getDeclaredMethods()).anyMatch(method -> method.getName().contains("halfmasa$renderTimer"))) return dispatcher.getClass();
   for(Field field:dispatcher.getClass().getDeclaredFields()) {
    if(!java.util.Map.class.isAssignableFrom(field.getType())) continue;
    field.setAccessible(true);Object map=field.get(dispatcher);

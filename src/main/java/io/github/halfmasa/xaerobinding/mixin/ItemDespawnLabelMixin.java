@@ -27,7 +27,11 @@ import io.github.halfmasa.xaerobinding.feature.ItemDespawnLabelState;
 import io.github.halfmasa.xaerobinding.feature.ItemDespawnTimerService;
 import io.github.halfmasa.xaerobinding.feature.ItemDespawnLabelRenderer;
 
+//#if MC >= 1.21.3
 @Mixin(ItemEntityRenderer.class)
+//#else
+//$$ @Mixin(net.minecraft.client.renderer.entity.EntityRenderDispatcher.class)
+//#endif
 public abstract class ItemDespawnLabelMixin
 {
     //#if MC >= 1.21.3
@@ -65,10 +69,16 @@ public abstract class ItemDespawnLabelMixin
     //$$ }
     //#endif
     //#else
-    //$$ @Inject(method = "render(Lnet/minecraft/world/entity/item/ItemEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("TAIL"))
-    //$$ private void halfmasa$renderTimer(ItemEntity item, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci)
+    // ItemPhysic may cancel the item renderer at HEAD. The dispatcher still owns the
+    // translated entity pose immediately after the renderer returns.
+    //$$ @Inject(method = "render(Lnet/minecraft/world/entity/Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+    //$$         at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+    //$$                 target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;render(Lnet/minecraft/world/entity/Entity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
+    //$$ private void halfmasa$renderTimer(net.minecraft.world.entity.Entity entity, double x, double y, double z,
+    //$$         float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci)
     //$$ {
-    //$$     ItemDespawnLabelRenderer.render(ItemDespawnLabelRenderer.legacySnapshot(item), pose, buffers, light);
+    //$$     if (entity instanceof ItemEntity item && Configs.ITEM_DESPAWN_TIMER.getBooleanValue())
+    //$$         ItemDespawnLabelRenderer.render(ItemDespawnLabelRenderer.legacySnapshot(item), pose, buffers, light);
     //$$ }
     //#endif
 }
