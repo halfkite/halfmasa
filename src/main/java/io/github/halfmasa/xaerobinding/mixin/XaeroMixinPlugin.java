@@ -19,6 +19,12 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
             // Better Advancements replaces the methods that our strict layout hooks target.
             return !FabricLoader.getInstance().isModLoaded("betteradvancements");
         }
+        //#elseif MC == 1.21.1
+        // Advancements Fullscreen owns the same window, tab and widget geometry.
+        // Keep the entire layout together: the other hooks rely on AdvancementViewport.
+        //$$ if (mixinClassName.startsWith("io.github.halfmasa.xaerobinding.mixin.advancement.")) {
+        //$$     return !FabricLoader.getInstance().isModLoaded("advancementsfullscreen");
+        //$$ }
         //#endif
         if (mixinClassName.endsWith("ContainerComparatorScreenMixin"))
         {

@@ -57,6 +57,15 @@ public abstract class ClientSmokeMixin {
      Class.forName("net.minecraft.client.gui.components.IMEPreeditOverlay");
     } catch(NoSuchFieldException legacyWithoutPreedit) {}
     System.out.println("HALFMASA_SMOKE INPUT_MIXINS_PASS");
+    if(Boolean.getBoolean("halfmasaSmoke.checkAdvancementLayout")){
+     Class<?> loader=Class.forName("net.fabricmc.loader.api.FabricLoader");
+     boolean fullscreen=(boolean)loader.getMethod("isModLoaded",String.class)
+         .invoke(loader.getMethod("getInstance").invoke(null),"advancementsfullscreen");
+     Class<?> viewport=Class.forName("io.github.halfmasa.xaerobinding.feature.advancement.AdvancementViewport");
+     boolean active=viewport.isAssignableFrom(Class.forName("net.minecraft.class_457"));
+     if(active==fullscreen)throw new AssertionError("Unexpected HalfMasa advancement layout with fullscreen="+fullscreen);
+     System.out.println("HALFMASA_SMOKE ADVANCEMENT_LAYOUT_PASS fullscreen="+fullscreen);
+    }
     Class<?> configBase=Class.forName("fi.dy.masa.malilib.config.IConfigBase");
     for(String name:new String[]{"RANGE_FEEDING","AUTO_EAT","BETTER_BOSS_BAR","INVISIBLE_BLOCKS","CUSTOM_ENTITY_RENDER_DISABLE","REMOVE_COOLDOWN_ANIMATIONS","REMOVE_ATTACK_SWING","REMOVE_INTERACT_SWING","REMOVE_ITEM_COOLDOWN_OVERLAY","REMOVE_EQUIP_ANIMATION"}) {
      Object option=configs.getField(name).get(null);
@@ -367,6 +376,8 @@ def main():
                f"-Pstartup_smoke_mod={smoke_mod}"]
     if args.artifact:
         command = production_command(args, game, smoke_mod)
+        if args.version == "1.21.1":
+            command.insert(1, "-DhalfmasaSmoke.checkAdvancementLayout=true")
         command[1:1] = args.jvm_arg
     start = time.monotonic()
     timed_out = False
