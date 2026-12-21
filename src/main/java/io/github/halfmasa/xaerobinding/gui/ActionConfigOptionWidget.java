@@ -20,6 +20,11 @@ import fi.dy.masa.malilib.gui.widgets.WidgetKeybindSettings;
 //#endif
 import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptionsBase;
 import fi.dy.masa.malilib.hotkeys.IHotkey;
+//#if MC >= 26.4
+import fi.dy.masa.malilib.hotkeys.KeyAction;
+import fi.dy.masa.malilib.hotkeys.KeybindMulti;
+import io.github.halfmasa.xaerobinding.favorites.MasaFavoritesScreen;
+//#endif
 import fi.dy.masa.malilib.util.StringUtils;
 
 import io.github.halfmasa.xaerobinding.config.ActionHotkey;
@@ -152,6 +157,52 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
         }
         return reset;
     }
+
+    //#if MC >= 26.4
+    // MagicLib adds this control only when the parent is its own MagicConfigGui.
+    @Override
+    protected void addHotkeyConfigElements(int x, int y, int width, String name, IHotkey hotkey)
+    {
+        if (this.host instanceof MasaFavoritesScreen && isMagicAction(hotkey)
+                && hotkey.getKeybind() instanceof KeybindMulti binding)
+        {
+            int gap = MALILIB_RESET_BUTTON_GAP;
+            int triggerWidth = (width - MALILIB_KEYBIND_SETTINGS_WIDTH - 2 * gap) / 2;
+            if (triggerWidth > 0)
+            {
+                ButtonGeneric trigger = new ButtonGeneric(x, y, triggerWidth, 20,
+                        StringUtils.translate("halfmasa.gui.trigger"));
+                this.addButton(trigger, (IButtonActionListener) (button, mouseButton) -> triggerMagicAction(binding));
+                x += triggerWidth + gap;
+                width -= triggerWidth + gap;
+            }
+        }
+        super.addHotkeyConfigElements(x, y, width, name, hotkey);
+    }
+
+    private static boolean isMagicAction(IHotkey hotkey)
+    {
+        // MagicLib is optional. Its switch variant inherits the plain hotkey but has a value control.
+        for (Class<?> type = hotkey.getClass(); type != null; type = type.getSuperclass())
+        {
+            switch (type.getName())
+            {
+                case "top.hendrixshen.magiclib.impl.malilib.config.option.MagicConfigHotkeyWithSwitch": return false;
+                case "top.hendrixshen.magiclib.impl.malilib.config.option.MagicConfigHotkey": return true;
+            }
+        }
+        return false;
+    }
+
+    private static void triggerMagicAction(KeybindMulti binding)
+    {
+        var callback = binding.getCallback();
+        if (callback == null) return;
+        KeyAction mode = binding.getSettings().getActivateOn();
+        if (mode == KeyAction.PRESS || mode == KeyAction.BOTH) callback.onKeyAction(KeyAction.PRESS, binding);
+        if (mode == KeyAction.RELEASE || mode == KeyAction.BOTH) callback.onKeyAction(KeyAction.RELEASE, binding);
+    }
+    //#endif
 
     //#if MC >= 1.21.10
     @Override

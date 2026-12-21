@@ -268,6 +268,29 @@ public class FavoritesSmoke implements ClientModInitializer {
     MasaFavoritesStore.get().setFavorite(keylessEntry.key(),true);var keylessPage=new MasaFavoritesScreen();MinecraftClientCompat.setScreen(mc,keylessPage);
     var keylessRow=rows(keylessPage).get(0);click(children(keylessRow).stream().filter(w->w instanceof ConfigButtonBoolean).findFirst().orElseThrow());
     check(keyless.getBooleanValue()&&keylessPage.session().changedMods().contains("halfmasa"),"null keybind boolean can be displayed, edited and tracked");MinecraftClientCompat.setScreen(mc,title);MasaFavoritesStore.get().setFavorite(keylessEntry.key(),false);
+    if(Boolean.getBoolean("favorites.magicTrigger")&&net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("magiclib")){
+     var action=MasaConfigCatalog.entries().stream().filter(e->e.editable().getClass().getName().equals("top.hendrixshen.magiclib.impl.malilib.config.option.MagicConfigHotkey")).findFirst().orElseThrow();
+     var binding=(fi.dy.masa.malilib.hotkeys.KeybindMulti)((fi.dy.masa.malilib.hotkeys.IHotkey)action.editable()).getKeybind();
+     var savedCallback=binding.getCallback();var savedSettings=binding.getSettings();var savedKeys=binding.getStringValue();
+     MasaFavoritesStore.get().setFavorite(action.key(),true);
+     try{
+      var page=new MasaFavoritesScreen();MinecraftClientCompat.setScreen(mc,page);
+      var controls=children(visibleRow(page,action.editable()));
+      var trigger=controls.stream().filter(w->w instanceof ButtonBase&&fi.dy.masa.malilib.util.StringUtils.translate("halfmasa.gui.trigger").equals(buttonText(w))).findFirst().orElseThrow(()->new AssertionError("Missing MagicLib favorite trigger: "+action.key()));
+      var key=controls.stream().filter(w->w instanceof fi.dy.masa.malilib.gui.button.ConfigButtonKeybind).findFirst().orElseThrow();
+      check(trigger.getX()+trigger.getWidth()<=key.getX()&&key.getWidth()>0,"MagicLib trigger and keybind do not overlap");
+      var calls=new java.util.ArrayList<String>();
+      binding.clearKeys();binding.setCallback(null);click(trigger);
+      binding.setCallback((event,original)->{check(original==binding,"trigger uses original keybind");calls.add(event.name());return true;});
+      for(var settings:List.of(fi.dy.masa.malilib.hotkeys.KeybindSettings.DEFAULT,fi.dy.masa.malilib.hotkeys.KeybindSettings.RELEASE,fi.dy.masa.malilib.hotkeys.KeybindSettings.INGAME_BOTH)){
+       binding.setSettings(settings);click(trigger);
+      }
+      check(calls.equals(List.of("PRESS","RELEASE","PRESS","RELEASE")),"MagicLib favorite honors press, release and both");
+     }finally{
+      binding.setCallback(savedCallback);binding.setSettings(savedSettings);binding.setValueFromString(savedKeys);
+      MinecraftClientCompat.setScreen(mc,title);MasaFavoritesStore.get().setFavorite(action.key(),false);
+     }
+    }
     var box=MasaConfigCatalog.observe("halfmasa",Configs.ENABLE_GIVE_FULL_INVENTORY);MasaFavoritesStore.get().setFavorite(box.key(),true);
     Configs.GIVE_FULL_INVENTORY_EXPANDED.setBooleanValue(true);var boxPage=new MasaFavoritesScreen();MinecraftClientCompat.setScreen(mc,boxPage);
     check(list(boxPage).getCurrentEntries().size()==1,"favorite parent starts collapsed even when original page is expanded");
@@ -686,6 +709,8 @@ def main():
                 shutil.copy2(args.malilib, game / 'mods' / args.malilib.name)
             command[1:1] = ['-Djava.awt.headless=true', '-Dsun.java2d.d3d=false', '-XX:ActiveProcessorCount=2', '-XX:TieredStopAtLevel=1']
         run_command = command[:]
+        if args.version in ('26.4', '26.4.1'):
+            run_command.insert(1, '-Dfavorites.magicTrigger=true')
         if args.measure_menu or args.verify_menu_cost:
             run_command.insert(1, '-Dfavorites.measureMenu=true')
         if args.verify_menu_cost:
