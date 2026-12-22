@@ -98,6 +98,9 @@ public final class CustomConfigGroupStore
                 var pickerGroups = templates.stream().filter(template -> template != null &&
                         Configs.BETTER_REGISTRY_PICKER.getName().equals(template.mainConfig)).toList();
                 addedGroups |= ensureDefaults(source, pickerGroups, "registry-picker-v1", false);
+                //#if MC == 26.3
+                addedGroups |= migratePickerToggle();
+                //#endif
             }
             String migration = HALF_MASA_SOURCE + "::favorites-independent-v1";
             if (!this.initializedDefaultVersions.contains(migration))
@@ -130,6 +133,22 @@ public final class CustomConfigGroupStore
     }
 
     //#if MC >= 1.21.1
+    //#if MC == 26.3
+    private boolean migratePickerToggle()
+    {
+        if (!this.initializedDefaultVersions.add(HALF_MASA_SOURCE + "::picker-toggle-v1")) return false;
+        String parent = Configs.BETTER_REGISTRY_PICKER.getName();
+        String name = Configs.REGISTRY_PICKER_ENTRY_TOGGLE.getName();
+        String child = reference(HALF_MASA_SOURCE, name);
+        Group group = find("builtin_halfmasa_" + parent);
+        boolean added = group != null && sameMain(group, HALF_MASA_SOURCE, parent)
+                && this.groups.stream().noneMatch(other -> sameMain(other, HALF_MASA_SOURCE, name)
+                        || other.children.contains(child));
+        if (added) group.children.add(child);
+        save();
+        return added;
+    }
+    //#endif
     private boolean migrateInvisibleMarkerChild()
     {
         if (!this.initializedDefaultVersions.contains(HALF_MASA_SOURCE + "::" + BUILT_IN_GROUPS_VERSION)

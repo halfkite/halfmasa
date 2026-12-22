@@ -49,6 +49,12 @@ public final class PickerScrollMemory
     {
         var draft = DRAFTS.get(editor);
         if (draft == null || !config.getStrings().isEmpty()) return;
+        //#if MC == 26.3
+        if (config instanceof PickerEditList entries) {
+            entries.insert(0);
+            entries.getStrings().set(0, id);
+        } else
+        //#endif
         config.getStrings().add(id);
         //#if MC >= 1.21.10
         config.markDirty();

@@ -66,6 +66,10 @@ public final class Configs implements IConfigHandler
             "betterRegistryPicker", true, "").apply(GENERIC_KEY);
     private static final ConfigBoolean REGISTRY_PICKER_EXPANDED = new ConfigBoolean(
             "registryPickerExpanded", false).apply(GENERIC_KEY);
+    //#if MC == 26.3
+    public static final ConfigBoolean REGISTRY_PICKER_ENTRY_TOGGLE = new ConfigBoolean(
+            "registryPickerEntryToggle", true).apply(GENERIC_KEY);
+    //#endif
     public static final ConfigBoolean REGISTRY_PICKER_ENTITY_MODELS = new ConfigBoolean(
             "registryPickerEntityModels", true).apply(GENERIC_KEY);
     //#endif
@@ -75,6 +79,9 @@ public final class Configs implements IConfigHandler
             //#endif
             //#if MC >= 1.21.1
             BETTER_REGISTRY_PICKER, REGISTRY_PICKER_EXPANDED, REGISTRY_PICKER_ENTITY_MODELS,
+            //#if MC == 26.3
+            REGISTRY_PICKER_ENTRY_TOGGLE,
+            //#endif
             //#endif
             OPEN_TOOLS);
 
@@ -2524,6 +2531,9 @@ public final class Configs implements IConfigHandler
     //#if MC >= 1.21.1
                 //#if MC >= 1.21.1
                 config == REGISTRY_PICKER_ENTITY_MODELS ||
+                //#if MC == 26.3
+                config == REGISTRY_PICKER_ENTRY_TOGGLE ||
+                //#endif
                 ALL_MODE_HUD_CHILDREN.contains(config) || CONTAINER_COMPARATOR_CHILDREN.contains(config) ||
     //#if MC >= 1.21.1
                 GUI_OPACITY_CHILDREN.contains(config) ||
@@ -2605,6 +2615,9 @@ public final class Configs implements IConfigHandler
         //#endif
         //#if MC >= 1.21.1
         if (config == REGISTRY_PICKER_ENTITY_MODELS) return BETTER_REGISTRY_PICKER;
+        //#if MC == 26.3
+        if (config == REGISTRY_PICKER_ENTRY_TOGGLE) return BETTER_REGISTRY_PICKER;
+        //#endif
         if (ALL_MODE_HUD_CHILDREN.contains(config)) return ALL_MODE_HUD;
         if (CONTAINER_COMPARATOR_CHILDREN.contains(config)) return CONTAINER_COMPARATOR_OUTPUT;
     //#if MC >= 1.21.1
@@ -2733,6 +2746,9 @@ public final class Configs implements IConfigHandler
                 //#if MC >= 1.21.1
                 .filter(config -> config != REGISTRY_PICKER_EXPANDED)
                 .filter(config -> config != REGISTRY_PICKER_ENTITY_MODELS || REGISTRY_PICKER_EXPANDED.getBooleanValue())
+                //#if MC == 26.3
+                .filter(config -> config != REGISTRY_PICKER_ENTRY_TOGGLE || REGISTRY_PICKER_EXPANDED.getBooleanValue())
+                //#endif
                 .filter(config -> config != ALL_MODE_HUD_EXPANDED && config != CONTAINER_COMPARATOR_EXPANDED)
                 .filter(config -> !ALL_MODE_HUD_CHILDREN.contains(config) || ALL_MODE_HUD_EXPANDED.getBooleanValue())
                 .filter(config -> !CONTAINER_COMPARATOR_CHILDREN.contains(config) || CONTAINER_COMPARATOR_EXPANDED.getBooleanValue())
@@ -3101,6 +3117,9 @@ public final class Configs implements IConfigHandler
         //#endif
         //#if MC >= 1.21.1
         if (config == REGISTRY_PICKER_ENTITY_MODELS) return REGISTRY_PICKER_EXPANDED.getBooleanValue();
+        //#if MC == 26.3
+        if (config == REGISTRY_PICKER_ENTRY_TOGGLE) return REGISTRY_PICKER_EXPANDED.getBooleanValue();
+        //#endif
         if (ALL_MODE_HUD_CHILDREN.contains(config)) return ALL_MODE_HUD_EXPANDED.getBooleanValue();
         if (CONTAINER_COMPARATOR_CHILDREN.contains(config)) return CONTAINER_COMPARATOR_EXPANDED.getBooleanValue();
     //#if MC >= 1.21.1
