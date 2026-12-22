@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.10.4 · 2026-12-22
+
+- 恢复 OMMC（Unofficial）等模组的 MagicLib 动作快捷键在 Masa 收藏中的触发按钮。
+- 修复 ItemPhysic 和 ItemPhysic Lite 下掉落物倒计时可能消失的问题（#12），解决与 Advancements Fullscreen 的进度界面布局冲突（#15）。
+- 掉落物合并渲染新增三个默认开启的独立选项，分别控制不同耐久、不同附魔、附魔与未附魔的同种物品是否合并显示。
+
+[GitHub 双语更新日志 / Bilingual release notes](docs/release_1.10.4.md)
+
 ## 1.10.3 · 2026-12-20 · Minecraft 26.4 / 26.4.1
 
 - 新增 Minecraft 26.4.1 支持，与 26.4 共用同一个 Fabric 安装包。26.4.1 推荐搭配 MaLiLib 0.31.1 和可选的 MiniHUD 0.42.1。
