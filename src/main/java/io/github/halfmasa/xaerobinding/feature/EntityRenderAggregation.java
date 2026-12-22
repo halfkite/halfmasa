@@ -56,6 +56,10 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+//#if MC == 26.3
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+//#endif
 import net.minecraft.world.phys.Vec3;
 //#if MC >= 1.21.1
 import net.minecraft.world.phys.AABB;
@@ -604,8 +608,12 @@ public final class EntityRenderAggregation implements IClientTickHandler
         Map<Integer, GroupMeta> metadata = new HashMap<>();
         Map<Integer, Integer> previousRepresentatives = new HashMap<>();
         List<FlatCandidate> candidates = new ArrayList<>();
+        //#if MC == 26.3
+        Map<EnchantmentSet, Integer> enchantmentIds = new HashMap<>();
+        //#endif
         for (Entity entity : level.entitiesForRendering())
         {
+            if (item != (entity instanceof ItemEntity)) continue;
             Candidate candidate = candidateFor(entity);
             if (candidate == null || candidate.item() != item) continue;
             int keyId = keyIds.computeIfAbsent(candidate.key(), ignored -> keyIds.size());
@@ -617,8 +625,13 @@ public final class EntityRenderAggregation implements IClientTickHandler
                 previousRepresentatives.put(entity.getId(), previous.representativeId);
             }
             Vec3 position = candidate.position();
+            int enchantmentId = 0;
+            //#if MC == 26.3
+            if (candidate.key() instanceof ItemKey key && key.distinctEnchantments != null)
+                enchantmentId = enchantmentIds.computeIfAbsent(key.distinctEnchantments, ignored -> enchantmentIds.size() + 1);
+            //#endif
             candidates.add(new FlatCandidate(entity.getId(), keyId,
-                    position.x, position.y, position.z, candidate.itemCount(), candidate.item()));
+                    position.x, position.y, position.z, candidate.itemCount(), enchantmentId));
         }
         Vec3 camera = client.getCameraEntity() != null
                 ? client.getCameraEntity().position() : Vec3.ZERO;
@@ -645,7 +658,13 @@ public final class EntityRenderAggregation implements IClientTickHandler
             int threshold = snapshot.threshold();
             if (candidates.size() < threshold) continue;
 
-            UnionFind unionFind = new UnionFind(candidates.size());
+            // Connect plain stacks first. The lowest adjacent enchanted entity ID
+            // then claims the plain cluster, independently of world iteration order.
+            boolean constrained = candidates.stream().anyMatch(c -> c.enchantmentId() != 0);
+            if (constrained)
+                candidates.sort(Comparator.comparing((FlatCandidate c) -> c.enchantmentId() != 0)
+                        .thenComparingInt(FlatCandidate::entityId));
+            UnionFind unionFind = new UnionFind(candidates, constrained);
             Map<Cell, List<Integer>> buckets = new HashMap<>();
             for (int index = 0; index < candidates.size(); index++)
             {
@@ -732,7 +751,7 @@ public final class EntityRenderAggregation implements IClientTickHandler
     private record GroupMeta(Object key, Component displayName, boolean item) {}
     private record GroupResult(int keyId, List<Integer> memberIds, int representativeId, int displayCount) {}
     private record FlatCandidate(int entityId, int keyId, double x, double y, double z,
-                                 int itemCount, boolean item)
+                                 int itemCount, int enchantmentId)
     {
         private double distanceSquared(FlatCandidate other)
         {
@@ -1085,19 +1104,49 @@ public final class EntityRenderAggregation implements IClientTickHandler
         }
     }
 
+    //#if MC == 26.3
+    private record EnchantmentSet(ItemEnchantments applied, ItemEnchantments stored) {}
+    //#endif
+
     private static final class ItemKey
     {
         private final ItemStack stack;
+        //#if MC == 26.3
+        private final boolean separateEnchanted;
+        private final EnchantmentSet distinctEnchantments;
+        //#endif
 
         private ItemKey(ItemStack stack)
         {
             this.stack = stack;
+            //#if MC == 26.3
+            // Only normalize the candidate's private copy. All unrelated data stays exact.
+            if (Configs.ITEM_AGGREGATION_MERGE_DAMAGE.getBooleanValue()) stack.remove(DataComponents.DAMAGE);
+            boolean different = Configs.ITEM_AGGREGATION_MERGE_ENCHANTMENTS.getBooleanValue();
+            boolean mixed = Configs.ITEM_AGGREGATION_MERGE_MIXED_ENCHANTMENTS.getBooleanValue();
+            ItemEnchantments applied = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+            ItemEnchantments stored = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            boolean enchanted = !applied.isEmpty() || !stored.isEmpty();
+            separateEnchanted = different && !mixed && enchanted;
+            // A plain stack matching two different sets is not an equivalence relation.
+            // Enforce that case on connected groups, never in hash-key equality.
+            distinctEnchantments = mixed && !different && enchanted ? new EnchantmentSet(applied, stored) : null;
+            if (different || mixed)
+            {
+                stack.remove(DataComponents.ENCHANTMENTS);
+                stack.remove(DataComponents.STORED_ENCHANTMENTS);
+            }
+            //#endif
         }
 
         @Override
         public boolean equals(Object object)
         {
-            return object instanceof ItemKey other && ItemStack.isSameItemSameComponents(this.stack, other.stack);
+            return object instanceof ItemKey other
+                    //#if MC == 26.3
+                    && separateEnchanted == other.separateEnchanted
+                    //#endif
+                    && ItemStack.isSameItemSameComponents(this.stack, other.stack);
         }
 
         @Override
@@ -1112,11 +1161,18 @@ public final class EntityRenderAggregation implements IClientTickHandler
     private static final class UnionFind
     {
         private final int[] parents;
+        private final int[] enchantments;
 
-        private UnionFind(int size)
+        private UnionFind(List<FlatCandidate> candidates, boolean constrained)
         {
+            int size = candidates.size();
             this.parents = new int[size];
-            for (int index = 0; index < size; index++) this.parents[index] = index;
+            this.enchantments = constrained ? new int[size] : null;
+            for (int index = 0; index < size; index++)
+            {
+                this.parents[index] = index;
+                if (constrained) this.enchantments[index] = candidates.get(index).enchantmentId();
+            }
         }
 
         private int find(int value)
@@ -1129,7 +1185,14 @@ public final class EntityRenderAggregation implements IClientTickHandler
         {
             int firstRoot = find(first);
             int secondRoot = find(second);
-            if (firstRoot != secondRoot) this.parents[secondRoot] = firstRoot;
+            if (firstRoot == secondRoot) return;
+            if (enchantments != null)
+            {
+                int a = enchantments[firstRoot], b = enchantments[secondRoot];
+                if (a != 0 && b != 0 && a != b) return;
+                if (a == 0) enchantments[firstRoot] = b;
+            }
+            this.parents[secondRoot] = firstRoot;
         }
     }
 }

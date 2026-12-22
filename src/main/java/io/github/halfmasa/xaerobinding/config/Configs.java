@@ -1522,6 +1522,14 @@ public final class Configs implements IConfigHandler
             "itemAggregationThreshold", 2, 1, 10000, true).apply(DISABLED_KEY);
     public static final ConfigDouble ITEM_AGGREGATION_RADIUS = new ConfigDouble(
             "itemAggregationRadius", 1.0D, 0.25D, 64.0D, true).apply(DISABLED_KEY);
+    //#if MC == 26.3
+    public static final ConfigBoolean ITEM_AGGREGATION_MERGE_DAMAGE = new ConfigBoolean(
+            "itemAggregationMergeDamage", true).apply(DISABLED_KEY);
+    public static final ConfigBoolean ITEM_AGGREGATION_MERGE_ENCHANTMENTS = new ConfigBoolean(
+            "itemAggregationMergeEnchantments", true).apply(DISABLED_KEY);
+    public static final ConfigBoolean ITEM_AGGREGATION_MERGE_MIXED_ENCHANTMENTS = new ConfigBoolean(
+            "itemAggregationMergeMixedEnchantments", true).apply(DISABLED_KEY);
+    //#endif
     public static final ConfigInteger ITEM_AGGREGATION_SCAN_INTERVAL = new ConfigInteger(
             "itemAggregationScanInterval", 10, 1, 100, true).apply(DISABLED_KEY);
     public static final ConfigOptionList ITEM_AGGREGATION_LABEL_POSITION = new ConfigOptionList(
@@ -1642,6 +1650,11 @@ public final class Configs implements IConfigHandler
             , ITEM_RENDER_AGGREGATION,
             ITEM_AGGREGATION_THRESHOLD,
             ITEM_AGGREGATION_RADIUS,
+            //#if MC == 26.3
+            ITEM_AGGREGATION_MERGE_DAMAGE,
+            ITEM_AGGREGATION_MERGE_ENCHANTMENTS,
+            ITEM_AGGREGATION_MERGE_MIXED_ENCHANTMENTS,
+            //#endif
             ITEM_AGGREGATION_SCAN_INTERVAL,
             //#if MC >= 1.21.1
             ITEM_AGGREGATION_COUNT_DISPLAY, ITEM_AGGREGATION_COUNT_DISPLAY_HOTKEY, ITEM_AGGREGATION_NAME_DISPLAY,
@@ -2886,6 +2899,11 @@ public final class Configs implements IConfigHandler
     private static boolean isItemAggregationChild(IConfigBase config)
     {
         return config == ITEM_AGGREGATION_THRESHOLD || config == ITEM_AGGREGATION_RADIUS ||
+                //#if MC == 26.3
+                config == ITEM_AGGREGATION_MERGE_DAMAGE ||
+                config == ITEM_AGGREGATION_MERGE_ENCHANTMENTS ||
+                config == ITEM_AGGREGATION_MERGE_MIXED_ENCHANTMENTS ||
+                //#endif
                 //#if MC >= 1.21.1
                 config == ITEM_AGGREGATION_COUNT_DISPLAY || config == ITEM_AGGREGATION_COUNT_DISPLAY_HOTKEY ||
                 config == ITEM_AGGREGATION_NAME_DISPLAY ||

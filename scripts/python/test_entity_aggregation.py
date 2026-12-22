@@ -47,6 +47,36 @@ public class AggregationCheck {
   awaitJobs();
  }
  public static void main(String[] args)throws Exception{switch(args[0]){
+  case "item_merge_rules" -> {
+   for(int mask=0;mask<8;mask++){
+    boolean damage=(mask&1)!=0,different=(mask&2)!=0,mixed=(mask&4)!=0;
+    Configs.ITEM_AGGREGATION_MERGE_DAMAGE.flag=damage;
+    Configs.ITEM_AGGREGATION_MERGE_ENCHANTMENTS.flag=different;
+    Configs.ITEM_AGGREGATION_MERGE_MIXED_ENCHANTMENTS.flag=mixed;
+    var a=new ItemEntity(1,new ItemStack("sword","",1,0,"sharpness1",""));
+    var worn=new ItemEntity(2,new ItemStack("sword","",1,70,"sharpness1",""));
+    var b=new ItemEntity(3,new ItemStack("sword","",1,0,"sharpness2",""));
+    var plain=new ItemEntity(4,new ItemStack("sword","",1));
+    var named=new ItemEntity(5,new ItemStack("sword","custom",1));
+    var bookA=new ItemEntity(6,new ItemStack("book","",1,0,"","silk"));
+    var bookB=new ItemEntity(7,new ItemStack("book","",1,0,"","fortune"));
+    rebuild(List.of(b,plain,named,worn,a,bookA,bookB));
+    var ids=aggregation.getItemMemberIds(a);
+    check(ids.contains(2)==damage&&ids.contains(3)==different&&ids.contains(4)==mixed,"rule mask "+mask+" got "+ids);
+    check(!aggregation.shouldHide(named)&&!ids.contains(5),"custom data lost");
+    check(aggregation.getItemMemberIds(bookA).contains(7)==different,"stored enchantments "+mask);
+    check(worn.getItem().damage==70&&worn.getItem().applied.equals("sharpness1"),"world stack changed");
+    if(mixed&&!different){
+     var bridge=new ItemEntity(8,new ItemStack("sword","",1));
+     a.pos=new Vec3(0,0,0);plain.pos=new Vec3(0.9,0,0);bridge.pos=new Vec3(1.8,0,0);b.pos=new Vec3(2.7,0,0);
+     for(var order:List.of(List.<Entity>of(b,bridge,plain,a),List.<Entity>of(a,plain,bridge,b))){
+      rebuild(order);
+      check(new HashSet<>(aggregation.getItemMemberIds(a)).equals(Set.of(1,4,8)),"plain chain bridged distinct enchantments");
+      check(!aggregation.shouldHide(b),"second enchantment hidden");
+     }
+    }
+   }
+  }
   case "named_items" -> {
    var a=new ItemEntity(1,new ItemStack("stone","",12));a.named=true;
    var b=new ItemEntity(2,new ItemStack("stone","",23));b.named=true;
@@ -258,6 +288,7 @@ public class AggregationCheck {
 STUBS = {
  "io/github/halfmasa/xaerobinding/feature/EntityRenderDisableService.java": "package io.github.halfmasa.xaerobinding.feature;import java.util.Set;import net.minecraft.world.entity.Entity;public class EntityRenderDisableService {public static boolean active;public static Set<Integer> hidden=Set.of();public static boolean isFiltering(){return active;}public static boolean shouldHide(Entity entity){return active&&hidden.contains(entity.getId());}}",
  "io/github/halfmasa/xaerobinding/config/Configs.java": '''package io.github.halfmasa.xaerobinding.config; import java.util.*;public class Configs {
+ public static final Value ITEM_AGGREGATION_MERGE_DAMAGE=new Value(),ITEM_AGGREGATION_MERGE_ENCHANTMENTS=new Value(),ITEM_AGGREGATION_MERGE_MIXED_ENCHANTMENTS=new Value();
  public static class Value {public boolean flag;public int number=10;public double decimal=1;public Object option=EntityAggregationListMode.NONE;public List<String> strings=List.of();public boolean getBooleanValue(){return flag;}public int getIntegerValue(){return number;}public double getDoubleValue(){return decimal;}public Object getOptionListValue(){return option;}public List<String> getStrings(){return strings;}}
  public static final Value ENTITY_AGGREGATION_COUNT_DISPLAY=new Value(),ITEM_AGGREGATION_COUNT_DISPLAY=new Value(),ITEM_AGGREGATION_NAME_DISPLAY=new Value(),ITEM_DESPAWN_DISPLAY=new Value(),ITEM_DESPAWN_TIMER=new Value();
  static{ENTITY_AGGREGATION_COUNT_DISPLAY.option=AggregationCountDisplayMode.ALWAYS;ITEM_AGGREGATION_COUNT_DISPLAY.option=AggregationCountDisplayMode.ALWAYS;ITEM_AGGREGATION_NAME_DISPLAY.option=ItemAggregationNameDisplayMode.ALWAYS;}
@@ -290,7 +321,24 @@ STUBS = {
  "net/minecraft/world/entity/Pose.java": "package net.minecraft.world.entity;public enum Pose {STANDING,CROUCHING}",
  "net/minecraft/world/entity/Display.java": "package net.minecraft.world.entity;public class Display extends Entity {}",
  "net/minecraft/world/entity/item/ItemEntity.java": "package net.minecraft.world.entity.item;import net.minecraft.world.entity.Entity;import net.minecraft.world.item.ItemStack;public class ItemEntity extends Entity {private final ItemStack stack;public ItemEntity(int id,ItemStack stack){super(id);this.stack=stack;}public ItemStack getItem(){return stack;}}",
- "net/minecraft/world/item/ItemStack.java": "package net.minecraft.world.item;import net.minecraft.network.chat.Component;public record ItemStack(String item,String components,int count) {public boolean isEmpty(){return count==0;}public ItemStack copy(){return new ItemStack(item,components,count);}public int getCount(){return count;}public Object getItem(){return item;}public Component getHoverName(){return Component.literal(item);}public static boolean isSameItemSameComponents(ItemStack a,ItemStack b){return a.item.equals(b.item)&&a.components.equals(b.components);}}",
+ "net/minecraft/core/component/DataComponents.java": "package net.minecraft.core.component; public enum DataComponents {DAMAGE,ENCHANTMENTS,STORED_ENCHANTMENTS}",
+ "net/minecraft/world/item/enchantment/ItemEnchantments.java": 'package net.minecraft.world.item.enchantment;public record ItemEnchantments(String value){public static final ItemEnchantments EMPTY=new ItemEnchantments("");public boolean isEmpty(){return value.isEmpty();}}',
+ "net/minecraft/world/item/ItemStack.java": '''package net.minecraft.world.item;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.core.component.DataComponents;
+ import net.minecraft.world.item.enchantment.ItemEnchantments;
+ public class ItemStack {
+  public String item,components,applied,stored;public int count,damage;
+  public ItemStack(String item,String components,int count){this(item,components,count,0,"","");}
+  public ItemStack(String i,String c,int n,int d,String a,String s){item=i;components=c;count=n;damage=d;applied=a;stored=s;}
+  public boolean isEmpty(){return count==0;}public ItemStack copy(){return new ItemStack(item,components,count,damage,applied,stored);}
+  public int getCount(){return count;}public Object getItem(){return item;}public Component getHoverName(){return Component.literal(item);}
+  public ItemEnchantments getOrDefault(DataComponents k,ItemEnchantments fallback){return new ItemEnchantments(k==DataComponents.ENCHANTMENTS?applied:stored);}
+  public void remove(DataComponents k){switch(k){case DAMAGE->damage=0;case ENCHANTMENTS->applied="";case STORED_ENCHANTMENTS->stored="";}}
+  public static boolean isSameItemSameComponents(ItemStack a,ItemStack b){
+   return a.item.equals(b.item)&&a.components.equals(b.components)&&a.damage==b.damage&&a.applied.equals(b.applied)&&a.stored.equals(b.stored);
+  }
+ }''',
  "net/minecraft/core/registries/BuiltInRegistries.java": "package net.minecraft.core.registries;import net.minecraft.world.entity.EntityType;public class BuiltInRegistries {public static final Types ENTITY_TYPE=new Types();public static final Items ITEM=new Items();public static class Types {public String getKey(EntityType<?> t){return \"minecraft:mob\";}}public static class Items {public String getKey(Object item){return \"minecraft:\"+item;}}}",
  "net/minecraft/client/multiplayer/ClientLevel.java": "package net.minecraft.client.multiplayer;import java.util.*;import net.minecraft.world.entity.Entity;public class ClientLevel {private final List<Entity> entities;public long time;public ClientLevel(List<Entity> e){entities=e;}public long getGameTime(){return time;}public Iterable<Entity> entitiesForRendering(){return entities;}public Entity getEntity(int id){return entities.stream().filter(e->e.getId()==id).findFirst().orElse(null);}}",
  "net/minecraft/client/Minecraft.java": "package net.minecraft.client;import net.minecraft.client.multiplayer.ClientLevel;import net.minecraft.world.entity.Entity;import net.minecraft.network.chat.Component;public class Minecraft {static final Minecraft INSTANCE=new Minecraft();public static Minecraft getInstance(){return INSTANCE;}public ClientLevel level;public Entity cameraEntity;public final Font font=new Font();public Entity getCameraEntity(){return cameraEntity;}public Window getWindow(){return new Window();}public static class Font {public int lineHeight=9;public int width(Component c){return c.text.length()*6;}}public static class Window {public int getWidth(){return 1920;}public int getHeight(){return 1080;}}}",
@@ -347,6 +395,7 @@ class EntityAggregationTests(unittest.TestCase):
   result=subprocess.run([self.java,"-classpath",self.classpath,"AggregationCheck",name],capture_output=True,text=True)
   self.assertEqual(result.returncode,0,result.stdout+result.stderr)
  def test_timer_named_items_merge_without_merging_other_items_components_or_named_mobs(self):self.scenario("named_items")
+ def test_eight_item_merge_rules_and_plain_bridges(self):self.scenario("item_merge_rules")
  def test_mob_threshold_and_world_change(self):self.scenario("mob_threshold")
  def test_small_and_large_mobs_have_independent_counts_thresholds_and_representatives(self):self.scenario("sizes")
  def test_cube_sizes_and_other_baby_mobs_keep_distinct_labels_and_counts(self):self.scenario("cube_sizes_and_babies")
