@@ -341,11 +341,9 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
         Configs.ITEM_RENDER_AGGREGATION.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearItems());
         Configs.ENTITY_AGGREGATION_SEPARATE_SIZES.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearEntities());
         Configs.ITEM_AGGREGATION_RADIUS.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearItems());
-        //#if MC == 26.3
         Configs.ITEM_AGGREGATION_MERGE_DAMAGE.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearItems());
         Configs.ITEM_AGGREGATION_MERGE_ENCHANTMENTS.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearItems());
         Configs.ITEM_AGGREGATION_MERGE_MIXED_ENCHANTMENTS.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearItems());
-        //#endif
         Configs.ITEM_AGGREGATION_THRESHOLD.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearItems());
         Configs.ITEM_AGGREGATION_SCAN_INTERVAL.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearItems());
         Configs.ITEM_AGGREGATION_LABEL_POSITION.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearItems());

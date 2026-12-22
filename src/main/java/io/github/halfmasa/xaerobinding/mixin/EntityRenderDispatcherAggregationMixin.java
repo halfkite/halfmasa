@@ -1,14 +1,31 @@
 package io.github.halfmasa.xaerobinding.mixin;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+//#if MC >= 1.21.10
+import net.minecraft.client.renderer.SubmitNodeCollector;
+//#if MC >= 26.0
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+//#else
+//$$ import net.minecraft.client.renderer.state.CameraRenderState;
+//#endif
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//#elseif MC >= 1.21.3
+//$$ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//$$ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+//$$ import net.minecraft.client.renderer.entity.EntityRenderer;
+//$$ import io.github.halfmasa.xaerobinding.feature.ItemDespawnLabelRenderer;
+//#endif
 //#if MC < 1.21.10
-//$$ import com.mojang.blaze3d.vertex.PoseStack;
 //$$ import net.minecraft.client.renderer.MultiBufferSource;
 //#endif
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
-//#if MC >= 1.21.10
+//#if MC >= 1.21.3
+import io.github.halfmasa.xaerobinding.feature.ItemDespawnLabelState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+//#endif
+//#if MC >= 1.21.10
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 //#if MC >= 1.21.1
@@ -35,6 +52,44 @@ import io.github.halfmasa.xaerobinding.feature.EntityGlowService;
 @Mixin(value = EntityRenderDispatcher.class, priority = 900)
 public abstract class EntityRenderDispatcherAggregationMixin
 {
+    // Replacement item renderers can return early. The dispatcher still owns the
+    // entity pose here, before shadows, fire and the final pose pop.
+    //#if MC >= 1.21.10
+    @Inject(method = "submit", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+            //#if MC >= 26.0
+            target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;submit(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V"))
+            //#else
+            //$$ target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;submit(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V"))
+            //#endif
+    private void halfmasa$submitTimer(EntityRenderState state, CameraRenderState camera,
+            double x, double y, double z, PoseStack pose, SubmitNodeCollector collector, CallbackInfo ci)
+    {
+        if (!(state instanceof ItemDespawnLabelState item)) return;
+        var label = item.halfmasa$getDespawnLabel();
+        if (label != null && Configs.ITEM_DESPAWN_TIMER.getBooleanValue())
+            //#if MC >= 26.2
+            collector.submitNameTag(pose, label.attachment(), 0, label.text(), label.throughWalls(), state.lightCoords, camera);
+            //#else
+            //$$ collector.submitNameTag(pose, label.attachment(), 0, label.text(), label.throughWalls(), state.lightCoords, state.distanceToCameraSq, camera);
+            //#endif
+    }
+    //#elseif MC >= 1.21.3
+    //$$ @WrapOperation(
+    //#if MC >= 1.21.5
+    //$$         method = "render(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;DDDLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/EntityRenderer;)V",
+    //#else
+    //$$         method = "render(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/EntityRenderer;)V",
+    //#endif
+    //$$         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;render(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
+    //$$ private void halfmasa$renderTimer(EntityRenderer<?, ?> renderer, EntityRenderState state,
+    //$$         PoseStack pose, MultiBufferSource buffers, int light, Operation<Void> original)
+    //$$ {
+    //$$     original.call(renderer, state, pose, buffers, light);
+    //$$     if (state instanceof ItemDespawnLabelState item)
+    //$$         ItemDespawnLabelRenderer.render(item.halfmasa$getDespawnLabel(), pose, buffers, light);
+    //$$ }
+    //#endif
+
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
     private void halfmasa_skipAggregatedEntity(
             Entity entity, Frustum frustum, double cameraX, double cameraY, double cameraZ,

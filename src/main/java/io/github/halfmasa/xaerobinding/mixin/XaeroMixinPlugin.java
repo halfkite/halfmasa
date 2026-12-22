@@ -14,18 +14,15 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName)
     {
-        //#if MC >= 1.21.10
-        if (mixinClassName.startsWith("io.github.halfmasa.xaerobinding.mixin.advancement.")) {
-            // Better Advancements replaces the methods that our strict layout hooks target.
-            return !FabricLoader.getInstance().isModLoaded("betteradvancements");
-        }
-        //#elseif MC == 1.21.1
         // Advancements Fullscreen owns the same window, tab and widget geometry.
         // Keep the entire layout together: the other hooks rely on AdvancementViewport.
-        //$$ if (mixinClassName.startsWith("io.github.halfmasa.xaerobinding.mixin.advancement.")) {
-        //$$     return !FabricLoader.getInstance().isModLoaded("advancementsfullscreen");
-        //$$ }
-        //#endif
+        if (mixinClassName.startsWith("io.github.halfmasa.xaerobinding.mixin.advancement.")) {
+            FabricLoader loader = FabricLoader.getInstance();
+            //#if MC >= 1.21.10
+            if (loader.isModLoaded("betteradvancements")) return false;
+            //#endif
+            return !loader.isModLoaded("advancementsfullscreen");
+        }
         if (mixinClassName.endsWith("ContainerComparatorScreenMixin"))
         {
             //#if MC >= 1.21.1

@@ -20,11 +20,9 @@ import fi.dy.masa.malilib.gui.widgets.WidgetKeybindSettings;
 //#endif
 import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptionsBase;
 import fi.dy.masa.malilib.hotkeys.IHotkey;
-//#if MC >= 26.4
 import fi.dy.masa.malilib.hotkeys.KeyAction;
 import fi.dy.masa.malilib.hotkeys.KeybindMulti;
 import io.github.halfmasa.xaerobinding.favorites.MasaFavoritesScreen;
-//#endif
 import fi.dy.masa.malilib.util.StringUtils;
 
 import io.github.halfmasa.xaerobinding.config.ActionHotkey;
@@ -158,7 +156,6 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
         return reset;
     }
 
-    //#if MC >= 26.4
     // MagicLib adds this control only when the parent is its own MagicConfigGui.
     @Override
     protected void addHotkeyConfigElements(int x, int y, int width, String name, IHotkey hotkey)
@@ -202,7 +199,6 @@ public final class ActionConfigOptionWidget extends WidgetConfigOption
         if (mode == KeyAction.PRESS || mode == KeyAction.BOTH) callback.onKeyAction(KeyAction.PRESS, binding);
         if (mode == KeyAction.RELEASE || mode == KeyAction.BOTH) callback.onKeyAction(KeyAction.RELEASE, binding);
     }
-    //#endif
 
     //#if MC >= 1.21.10
     @Override

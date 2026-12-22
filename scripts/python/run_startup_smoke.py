@@ -62,7 +62,10 @@ public abstract class ClientSmokeMixin {
      boolean fullscreen=(boolean)loader.getMethod("isModLoaded",String.class)
          .invoke(loader.getMethod("getInstance").invoke(null),"advancementsfullscreen");
      Class<?> viewport=Class.forName("io.github.halfmasa.xaerobinding.feature.advancement.AdvancementViewport");
-     boolean active=viewport.isAssignableFrom(Class.forName("net.minecraft.class_457"));
+     Class<?> advancementScreen;
+     try {advancementScreen=Class.forName("net.minecraft.client.gui.screens.advancements.AdvancementsScreen");}
+     catch(ClassNotFoundException production) {advancementScreen=Class.forName("net.minecraft.class_457");}
+     boolean active=viewport.isAssignableFrom(advancementScreen);
      if(active==fullscreen)throw new AssertionError("Unexpected HalfMasa advancement layout with fullscreen="+fullscreen);
      System.out.println("HALFMASA_SMOKE ADVANCEMENT_LAYOUT_PASS fullscreen="+fullscreen);
     }
@@ -98,12 +101,13 @@ public abstract class ClientSmokeMixin {
      try {renderer=Class.forName("net.minecraft.client.renderer.entity.ItemEntityRenderer");}
      catch(ClassNotFoundException production) {renderer=halfmasaSmoke$itemRendererClass(this);}
      Method extract=java.util.Arrays.stream(renderer.getDeclaredMethods()).filter(method -> method.getName().contains("halfmasa$extractTimer")).findFirst().orElse(null);
-     if(extract==null) renderer=halfmasaSmoke$itemRendererClass(this);
+     Class<?> dispatcher=halfmasaSmoke$dispatcher(this).getClass();
+     if(java.util.Arrays.stream(dispatcher.getDeclaredMethods()).noneMatch(method -> method.getName().contains("halfmasa$renderTimer")||method.getName().contains("halfmasa$submitTimer"))) throw new AssertionError("dispatcher timer hook absent");
      if(extract!=null) {
       Object state=extract.getParameterTypes()[1].getConstructor().newInstance();
       Class<?> labelState=Class.forName("io.github.halfmasa.xaerobinding.feature.ItemDespawnLabelState");
       if(!labelState.isInstance(state)) throw new AssertionError("despawn render-state Mixin was not applied");
-     } else if(java.util.Arrays.stream(renderer.getDeclaredMethods()).noneMatch(method -> method.getName().contains("halfmasa$renderTimer"))) throw new AssertionError("legacy despawn renderer Mixin was not applied");
+     } else if(java.util.Arrays.stream(dispatcher.getDeclaredMethods()).noneMatch(method -> method.getName().contains("halfmasa$renderTimer"))) throw new AssertionError("legacy despawn renderer Mixin was not applied");
      Object timer=configs.getField("ITEM_DESPAWN_TIMER").get(null);
      if((boolean)timer.getClass().getMethod("getBooleanValue").invoke(timer)) throw new AssertionError("despawn timer should default to disabled");
      Object configHandler=configs.getConstructor().newInstance();
@@ -139,6 +143,12 @@ public abstract class ClientSmokeMixin {
     if(configs.getMethod("getExpansionConfig",configBase).invoke(null,item)==null) throw new AssertionError("item settings cannot expand");
     for(String suffix:new String[]{"THRESHOLD","RADIUS","LIST_MODE","WHITELIST","BLACKLIST","LABEL_POSITION","SCAN_INTERVAL"})
      if(parent.invoke(null,configs.getField("ITEM_AGGREGATION_"+suffix).get(null))!=item) throw new AssertionError("wrong item child parent: "+suffix);
+    for(String suffix:new String[]{"MERGE_DAMAGE","MERGE_ENCHANTMENTS","MERGE_MIXED_ENCHANTMENTS"}) {
+     Object option=configs.getField("ITEM_AGGREGATION_"+suffix).get(null);
+     if(parent.invoke(null,option)!=item||!(boolean)option.getClass().getMethod("getBooleanValue").invoke(option)) throw new AssertionError("merge setting missing or disabled: "+suffix);
+    }
+    Class<?> widget=Class.forName("io.github.halfmasa.xaerobinding.gui.ActionConfigOptionWidget");
+    if(java.util.Arrays.stream(widget.getDeclaredMethods()).noneMatch(method -> method.getName().equals("triggerMagicAction"))) throw new AssertionError("favorite action missing");
     Class<?> ime=Class.forName("io.github.halfmasa.xaerobinding.feature.Ime261Compat");
     if((boolean)ime.getMethod("cancelVanillaPreeditRender").invoke(null)||(boolean)ime.getMethod("shouldRenderOverlayLayer").invoke(null)) throw new AssertionError("disabled IME changes vanilla UI");
     Object master=configs.getField("CONTINGAME_IME").get(null);
@@ -163,11 +173,14 @@ public abstract class ClientSmokeMixin {
    }
   } catch(Throwable failure) {throw new IllegalStateException("HalfMasa startup smoke failed",failure);}
  }
- @Unique private static Class<?> halfmasaSmoke$itemRendererClass(Object client)throws Exception {
+ @Unique private static Object halfmasaSmoke$dispatcher(Object client)throws Exception {
   Object dispatcher;
   try {dispatcher=client.getClass().getMethod("getEntityRenderDispatcher").invoke(client);}
   catch(NoSuchMethodException production) {dispatcher=client.getClass().getMethod("method_1561").invoke(client);}
-  if(java.util.Arrays.stream(dispatcher.getClass().getDeclaredMethods()).anyMatch(method -> method.getName().contains("halfmasa$renderTimer"))) return dispatcher.getClass();
+  return dispatcher;
+ }
+ @Unique private static Class<?> halfmasaSmoke$itemRendererClass(Object client)throws Exception {
+  Object dispatcher=halfmasaSmoke$dispatcher(client);
   for(Field field:dispatcher.getClass().getDeclaredFields()) {
    if(!java.util.Map.class.isAssignableFrom(field.getType())) continue;
    field.setAccessible(true);Object map=field.get(dispatcher);
@@ -175,6 +188,7 @@ public abstract class ClientSmokeMixin {
     if(candidate!=null&&java.util.Arrays.stream(candidate.getClass().getDeclaredMethods()).anyMatch(method -> method.getName().contains("halfmasa$extractTimer")||method.getName().contains("halfmasa$renderTimer"))) return candidate.getClass();
    }
   }
+  if(java.util.Arrays.stream(dispatcher.getClass().getDeclaredMethods()).anyMatch(method -> method.getName().contains("halfmasa$renderTimer"))) return dispatcher.getClass();
   throw new AssertionError("item renderer was not registered");
  }
 }
@@ -269,13 +283,19 @@ def resolve_library(library):
 
 
 def production_command(args, game, smoke_mod):
-    mc_cache = Path.home() / f".gradle/caches/fabric-loom/{args.version}"
+    properties = {}
+    for line in (ROOT / f"versions/{args.version}/gradle.properties").read_text(encoding="utf-8").splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            properties[key] = value
+    minecraft = properties["minecraft_version"]
+    mc_cache = Path.home() / f".gradle/caches/fabric-loom/{minecraft}"
     info = json.loads((mc_cache / "mojang_minecraft_info.json").read_text(encoding="utf-8"))
     loader = getattr(args, "loader_version", None) or ("0.19.5" if args.version == "26.3" else "0.18.4" if args.version.startswith("26.") else "0.17.3")
-    profile_cache = ROOT / f"build/startup-libraries/loader-{args.version}-{loader}.json"
+    profile_cache = ROOT / f"build/startup-libraries/loader-{minecraft}-{loader}.json"
     if not profile_cache.is_file():
         profile_cache.parent.mkdir(parents=True, exist_ok=True)
-        url = f"https://meta.fabricmc.net/v2/versions/loader/{args.version}/{loader}/profile/json"
+        url = f"https://meta.fabricmc.net/v2/versions/loader/{minecraft}/{loader}/profile/json"
         profile_cache.write_bytes(urllib.request.urlopen(url, timeout=45).read())
     profile = json.loads(profile_cache.read_text(encoding="utf-8"))
     libraries_by_module = {}
@@ -302,11 +322,6 @@ def production_command(args, game, smoke_mod):
                    if (path / f"indexes/{asset_id}.json").is_file()), None)
     if assets is None:
         raise RuntimeError(f"Cached asset index {asset_id} not found")
-    properties = {}
-    for line in (ROOT / f"versions/{args.version}/gradle.properties").read_text(encoding="utf-8").splitlines():
-        if "=" in line:
-            key, value = line.split("=", 1)
-            properties[key] = value
     malilib_id = properties["malilib_modrinth_version_id"]
     malilib = next(path for path in (Path.home() / f".gradle/caches/modules-2/files-2.1/maven.modrinth/GcWjdA9I/{malilib_id}").glob("*/*.jar")
                    if not path.name.endswith(("-sources.jar", "-javadoc.jar")))
@@ -319,7 +334,7 @@ def production_command(args, game, smoke_mod):
     uuid[6] = uuid[6] & 15 | 48
     uuid[8] = uuid[8] & 63 | 128
     return [str(args.java_home / "bin/java.exe"), *jvm, "-cp", os.pathsep.join(map(str, classpath)), profile["mainClass"],
-            "--version", args.version, "--gameDir", str(game), "--assetsDir", str(assets), "--assetIndex", asset_id,
+            "--version", minecraft, "--gameDir", str(game), "--assetsDir", str(assets), "--assetIndex", asset_id,
             "--username", offline_name, "--uuid", uuid.hex(), "--accessToken", "0", "--userType", "legacy",
             "--versionType", "release", "--width", "480", "--height", "270"]
 
@@ -376,8 +391,7 @@ def main():
                f"-Pstartup_smoke_mod={smoke_mod}"]
     if args.artifact:
         command = production_command(args, game, smoke_mod)
-        if args.version == "1.21.1":
-            command.insert(1, "-DhalfmasaSmoke.checkAdvancementLayout=true")
+        command.insert(1, "-DhalfmasaSmoke.checkAdvancementLayout=true")
         command[1:1] = args.jvm_arg
     start = time.monotonic()
     timed_out = False

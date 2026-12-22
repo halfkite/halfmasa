@@ -47,14 +47,10 @@ class ReleaseMetadataTest(unittest.TestCase):
         self.assertNotIn("1.21", publish_versions)
         self.assertIn("1.21.1", versions)
 
-    def test_hotfix_publishes_only_minecraft_264(self):
-        _, targets = release_metadata.load_release_settings(self.repo_root)
-        self.assertEqual(["26.4"], targets)
-        self.assertEqual(["26.4"], release_metadata.select_publish_versions(targets, "all"))
-        self.assertEqual({"include": [{"mc_version": "26.4", "java": "25"}]},
-                         release_metadata.matrix_for_versions(targets))
-        with self.assertRaises(release_metadata.MetadataError):
-            release_metadata.select_publish_versions(targets, "26.3")
+    def test_all_supported_versions_are_publishable(self):
+        versions, targets = release_metadata.load_release_settings(self.repo_root)
+        self.assertEqual(versions, targets)
+        self.assertEqual(versions, release_metadata.select_publish_versions(targets, "all"))
 
     def test_repository_has_no_independent_121_build_references(self):
         build_gradle = (self.repo_root / "build.gradle").read_text(encoding="utf-8")

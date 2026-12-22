@@ -56,10 +56,8 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-//#if MC == 26.3
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-//#endif
 import net.minecraft.world.phys.Vec3;
 //#if MC >= 1.21.1
 import net.minecraft.world.phys.AABB;
@@ -608,9 +606,7 @@ public final class EntityRenderAggregation implements IClientTickHandler
         Map<Integer, GroupMeta> metadata = new HashMap<>();
         Map<Integer, Integer> previousRepresentatives = new HashMap<>();
         List<FlatCandidate> candidates = new ArrayList<>();
-        //#if MC == 26.3
         Map<EnchantmentSet, Integer> enchantmentIds = new HashMap<>();
-        //#endif
         for (Entity entity : level.entitiesForRendering())
         {
             if (item != (entity instanceof ItemEntity)) continue;
@@ -626,10 +622,8 @@ public final class EntityRenderAggregation implements IClientTickHandler
             }
             Vec3 position = candidate.position();
             int enchantmentId = 0;
-            //#if MC == 26.3
             if (candidate.key() instanceof ItemKey key && key.distinctEnchantments != null)
                 enchantmentId = enchantmentIds.computeIfAbsent(key.distinctEnchantments, ignored -> enchantmentIds.size() + 1);
-            //#endif
             candidates.add(new FlatCandidate(entity.getId(), keyId,
                     position.x, position.y, position.z, candidate.itemCount(), enchantmentId));
         }
@@ -1104,22 +1098,17 @@ public final class EntityRenderAggregation implements IClientTickHandler
         }
     }
 
-    //#if MC == 26.3
     private record EnchantmentSet(ItemEnchantments applied, ItemEnchantments stored) {}
-    //#endif
 
     private static final class ItemKey
     {
         private final ItemStack stack;
-        //#if MC == 26.3
         private final boolean separateEnchanted;
         private final EnchantmentSet distinctEnchantments;
-        //#endif
 
         private ItemKey(ItemStack stack)
         {
             this.stack = stack;
-            //#if MC == 26.3
             // Only normalize the candidate's private copy. All unrelated data stays exact.
             if (Configs.ITEM_AGGREGATION_MERGE_DAMAGE.getBooleanValue()) stack.remove(DataComponents.DAMAGE);
             boolean different = Configs.ITEM_AGGREGATION_MERGE_ENCHANTMENTS.getBooleanValue();
@@ -1136,16 +1125,13 @@ public final class EntityRenderAggregation implements IClientTickHandler
                 stack.remove(DataComponents.ENCHANTMENTS);
                 stack.remove(DataComponents.STORED_ENCHANTMENTS);
             }
-            //#endif
         }
 
         @Override
         public boolean equals(Object object)
         {
             return object instanceof ItemKey other
-                    //#if MC == 26.3
                     && separateEnchanted == other.separateEnchanted
-                    //#endif
                     && ItemStack.isSameItemSameComponents(this.stack, other.stack);
         }
 

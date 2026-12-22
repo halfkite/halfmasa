@@ -709,8 +709,7 @@ def main():
                 shutil.copy2(args.malilib, game / 'mods' / args.malilib.name)
             command[1:1] = ['-Djava.awt.headless=true', '-Dsun.java2d.d3d=false', '-XX:ActiveProcessorCount=2', '-XX:TieredStopAtLevel=1']
         run_command = command[:]
-        if args.version in ('26.4', '26.4.1'):
-            run_command.insert(1, '-Dfavorites.magicTrigger=true')
+        run_command.insert(1, '-Dfavorites.magicTrigger=true')
         if args.measure_menu or args.verify_menu_cost:
             run_command.insert(1, '-Dfavorites.measureMenu=true')
         if args.verify_menu_cost:
