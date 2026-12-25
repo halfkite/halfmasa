@@ -68,6 +68,23 @@ public final class RegistryIndex {
             if(id==null) continue;
             var icon=entityIcon(id);
             result.add(entry(Kind.ENTITY,id,translated("entity",id),icon));
+            if (id.getNamespace().equals("minecraft")) {
+                switch (id.getPath()) {
+                    case "axolotl" -> preset(result,id,icon,"{Variant:4}","blue_axolotl");
+                    case "sheep" -> preset(result,id,icon,"{Color:6b}","pink_sheep");
+                    case "mooshroom" -> preset(result,id,icon,"{Type:\"brown\"}","brown_mooshroom");
+                    case "panda" -> preset(result,id,icon,"{MainGene:\"brown\",HiddenGene:\"brown\"}","brown_panda");
+                    case "creeper" -> preset(result,id,icon,"{powered:1b}","charged_creeper");
+                    case "zombie" -> preset(result,id,icon,"{IsBaby:1b}","baby_zombie");
+                    case "shulker" -> {
+                        for (var color : net.minecraft.world.item.DyeColor.values()) {
+                            String name = Component.translatable("color.minecraft." + color.getName()).getString();
+                            String label = Component.translatable("halfmasa.picker.nbt.shulker",name).getString();
+                            result.add(new Entry(Kind.ENTITY,id+"{Color:"+color.getId()+"b}",label,lower(label),icon));
+                        }
+                    }
+                }
+            }
         }
         for(var fluid:BuiltInRegistries.FLUID) {
             var id=BuiltInRegistries.FLUID.getKey(fluid);
@@ -144,6 +161,14 @@ public final class RegistryIndex {
         //$$ return PREVIEWS.computeIfAbsent(item, value -> new Preview(new ItemStack(value), true)).stack();
         //#endif
     }
+    //#if MC >= 1.21.11
+    private static void preset(List<Entry> out, Identifier id, Item icon, String suffix, String key) {
+    //#else
+    //$$ private static void preset(List<Entry> out, ResourceLocation id, Item icon, String suffix, String key) {
+    //#endif
+        String name = Component.translatable("halfmasa.picker.nbt."+key).getString();
+        out.add(new Entry(Kind.ENTITY,id+suffix,name,lower(name),icon));
+    }
     public static List<Entry> lookup(String text) {
         entries();
         //#if MC >= 1.21.11
@@ -154,6 +179,11 @@ public final class RegistryIndex {
         return id==null?List.of():byId.getOrDefault(id.toString(),List.of());
     }
     public static Entry first(String id, Set<Kind> kinds) {
+        if (kinds.contains(Kind.ENTITY) && id.contains("{")) {
+            var entry = io.github.halfmasa.xaerobinding.feature.EntityEntry.parse(id);
+            if (entry == null) return null;
+            return lookup(entry.id().toString()).stream().filter(e -> e.kind()==Kind.ENTITY).findFirst().orElse(null);
+        }
         return lookup(id).stream().filter(e->kinds.contains(e.kind())).findFirst().orElse(null);
     }
     public static List<Entry> search(Set<Kind> kinds, String text, Predicate<Entry> allowed) {
@@ -171,6 +201,7 @@ public final class RegistryIndex {
     private static int rank(Entry e, String q) {
         if(q.isEmpty()) return 0;
         if(q.startsWith("@")) return e.id().substring(0,e.id().indexOf(':')).startsWith(q.substring(1))?0:-1;
+        if (e.kind()==Kind.ENTITY && e.id().contains("{") && lower(e.id()).contains(q)) return 1;
         String path=e.id().substring(e.id().indexOf(':')+1);
         if(e.id().equals(q)||path.equals(q)||e.searchName().equals(q)) return 0;
         if(e.id().startsWith(q)||path.startsWith(q)||e.searchName().startsWith(q)) return 1;

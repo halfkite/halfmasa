@@ -981,18 +981,23 @@ public final class EntityRenderAggregation implements IClientTickHandler
         return null;
     }
 
+    private static EntityEntry.Index<Boolean> allowedTypes, blockedTypes;
+
+    public static void reloadEntityLists() {
+        var invalid = new java.util.LinkedHashSet<String>();
+        allowedTypes = EntityEntry.compile(Configs.ENTITY_AGGREGATION_WHITELIST.getStrings(), invalid);
+        blockedTypes = EntityEntry.compile(Configs.ENTITY_AGGREGATION_BLACKLIST.getStrings(), invalid);
+        if (!invalid.isEmpty()) XaeroWorldBinding.LOGGER.warn("Ignoring invalid aggregation selectors: {}", invalid);
+        getInstance().clearEntities();
+    }
+
     private static boolean matchesList(Entity entity)
     {
         EntityAggregationListMode mode = (EntityAggregationListMode) Configs.ENTITY_AGGREGATION_LIST_MODE.getOptionListValue();
         if (mode == EntityAggregationListMode.NONE) return true;
 
-        String typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
-        java.util.List<String> configuredList = mode == EntityAggregationListMode.WHITELIST
-                ? Configs.ENTITY_AGGREGATION_WHITELIST.getStrings()
-                : Configs.ENTITY_AGGREGATION_BLACKLIST.getStrings();
-        boolean listed = configuredList.stream()
-                .map(String::trim)
-                .anyMatch(typeId::equals);
+        if (allowedTypes == null) reloadEntityLists();
+        boolean listed = (mode == EntityAggregationListMode.WHITELIST ? allowedTypes : blockedTypes).contains(entity);
         return mode == EntityAggregationListMode.WHITELIST ? listed : !listed;
     }
 

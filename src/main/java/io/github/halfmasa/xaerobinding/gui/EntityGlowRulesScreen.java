@@ -179,7 +179,7 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
             draft.idText = fieldText(field);
             return true;
         });
-        idBox.setMaxLengthWrapper(256);
+        idBox.setMaxLengthWrapper(Math.max(2048, draft.idText.length()));
         setFieldText(idBox, draft.idText);
         idBox.setCursorPosition(0);
         idBox.setHighlightPos(0);
@@ -382,11 +382,8 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
                 //$$ this.drawString(graphics, distanceLabel, this.distanceX(), labelY, 0xFFDDDDDD);
                 //#endif
             }
-            //#if MC >= 1.21.11
-            Identifier id = EntityGlowRule.normalizeId(draft.idText);
-            //#else
-            //$$ ResourceLocation id = EntityGlowRule.normalizeId(draft.idText);
-            //#endif
+            var id = EntityGlowRule.normalizeId(draft.type == EntityGlowRule.TargetType.ENTITY
+                    ? io.github.halfmasa.xaerobinding.feature.EntityEntry.base(draft.idText) : draft.idText);
             if (id != null && !this.exists(draft.type, id))
             {
                 //#if MC >= 26.1
@@ -429,11 +426,13 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
         for (int index = 0; index < this.drafts.size(); index++)
         {
             Draft draft = this.drafts.get(index);
-            //#if MC >= 1.21.11
-            Identifier id = EntityGlowRule.normalizeId(draft.idText);
-            //#else
-            //$$ ResourceLocation id = EntityGlowRule.normalizeId(draft.idText);
-            //#endif
+            var entry = draft.type == EntityGlowRule.TargetType.ENTITY
+                    ? io.github.halfmasa.xaerobinding.feature.EntityEntry.parse(draft.idText) : null;
+            if (entry == null && draft.type == EntityGlowRule.TargetType.ENTITY && draft.idText.contains("{")) {
+                this.error = Component.translatable("halfmasa.picker.nbt.invalid", index + 1);
+                return;
+            }
+            var id = entry == null ? EntityGlowRule.normalizeId(draft.idText) : entry.id();
             if (id == null)
             {
                 this.error = Component.translatable("halfmasa.entity_glow.invalid_id", index + 1);
@@ -457,7 +456,7 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
                 }
             }
             EntityGlowRule rule = new EntityGlowRule(draft.type, id, color, draft.enabled,
-                    hotkeyText(draft.hotkey), distance);
+                    hotkeyText(draft.hotkey), distance, entry == null ? "" : entry.suffix());
             String key = rule.key();
             if (!seen.add(key))
             {
@@ -577,7 +576,7 @@ public final class EntityGlowRulesScreen extends GuiBase implements IKeybindConf
         private Draft(EntityGlowRule rule)
         {
             this(rule.type());
-            this.idText = rule.id().toString();
+            this.idText = rule.target();
             this.color.setIntegerValue(rule.color());
             this.colorText = this.color.getStringValue();
             this.distanceText = rule.distance() == EntityGlowRule.INHERIT_DISTANCE

@@ -55,6 +55,11 @@
     "ContainerComparatorScreenMixin",
     //#if MC >= 1.21.1
     "CustomBlockModelFilterMixin",
+    "FilteredLightChunkMixin",
+    "FilteredLightAoMixin",
+    "FilteredLightCacheMixin",
+    "FilteredLightSodiumMixin",
+    "SodiumLiquidFaceMixin",
     "CustomBlockOcclusionMixin",
     "CustomSodiumBlockFilterMixin",
     "CustomSodiumBlockFaceFilterMixin",
@@ -77,6 +82,7 @@
     "KelpCountSliderMixin$IntegerCallbackAccessor",
     //#endif
     //#if MC >= 1.21.1
+    "RegistryPickerActionMixin",
     "RegistryPickerListMixin",
     //#if MC >= 1.21.8
     "RegistryPickerEntityRenderMixin",

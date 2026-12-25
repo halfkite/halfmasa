@@ -1,4 +1,3 @@
-//#if MC == 26.3
 package io.github.halfmasa.xaerobinding.picker;
 
 import com.google.gson.Gson;
@@ -49,8 +48,7 @@ public final class PickerEditList extends ConfigStringList {
         if (owner instanceof PickerEditList || !PickerPolicy.enabled()
                 || !Configs.REGISTRY_PICKER_ENTRY_TOGGLE.getBooleanValue()
                 || PickerPolicy.kinds(mod, owner).isEmpty()) return owner;
-        Path file = Configs.getHalfMasaDirectory().resolve("picker-disabled")
-                .resolve(mod + "." + owner.getName() + ".json");
+        Path file = disabledFile(mod, owner);
         try {
             return new PickerEditList(owner, file);
         } catch (IOException | JsonParseException e) {
@@ -59,7 +57,21 @@ public final class PickerEditList extends ConfigStringList {
         }
     }
 
+    private static Path disabledFile(String mod, IConfigStringList owner) {
+        return Configs.getHalfMasaDirectory().resolve("picker-disabled")
+                .resolve(mod + "." + owner.getName() + ".json");
+    }
+
+    static PickerEditList forGroups(String mod, IConfigStringList owner) throws IOException {
+        return new PickerEditList(owner, disabledFile(mod, owner));
+    }
+
     boolean enabled(int index) { return enabled.get(index); }
+    void replaceRows(List<String> values, List<Boolean> flags) {
+        setStrings(values);
+        enabled.clear();
+        enabled.addAll(flags);
+    }
     public boolean changed() { return changed; }
 
     void toggle(int index) {
@@ -85,7 +97,7 @@ public final class PickerEditList extends ConfigStringList {
         changed = true;
     }
 
-    public void commit() {
+    public boolean commit() {
         var active = new ArrayList<String>();
         var disabled = new ArrayList<Disabled>();
         for (int i = 0; i < getStrings().size(); i++) {
@@ -104,10 +116,10 @@ public final class PickerEditList extends ConfigStringList {
             }
         } catch (IOException e) {
             LoggerFactory.getLogger(PickerEditList.class).error("Could not save {}. Keeping original list.", file, e);
-            return;
+            return false;
         }
         owner.setStrings(active);
         changed = false;
+        return true;
     }
 }
-//#endif

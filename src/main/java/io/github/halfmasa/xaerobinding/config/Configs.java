@@ -66,10 +66,10 @@ public final class Configs implements IConfigHandler
             "betterRegistryPicker", true, "").apply(GENERIC_KEY);
     private static final ConfigBoolean REGISTRY_PICKER_EXPANDED = new ConfigBoolean(
             "registryPickerExpanded", false).apply(GENERIC_KEY);
-    //#if MC == 26.3
     public static final ConfigBoolean REGISTRY_PICKER_ENTRY_TOGGLE = new ConfigBoolean(
             "registryPickerEntryToggle", true).apply(GENERIC_KEY);
-    //#endif
+    public static final ConfigBoolean REGISTRY_PICKER_GROUPS = new ConfigBoolean(
+            "registryPickerGroups", true).apply(GENERIC_KEY);
     public static final ConfigBoolean REGISTRY_PICKER_ENTITY_MODELS = new ConfigBoolean(
             "registryPickerEntityModels", true).apply(GENERIC_KEY);
     //#endif
@@ -79,9 +79,7 @@ public final class Configs implements IConfigHandler
             //#endif
             //#if MC >= 1.21.1
             BETTER_REGISTRY_PICKER, REGISTRY_PICKER_EXPANDED, REGISTRY_PICKER_ENTITY_MODELS,
-            //#if MC == 26.3
-            REGISTRY_PICKER_ENTRY_TOGGLE,
-            //#endif
+            REGISTRY_PICKER_ENTRY_TOGGLE, REGISTRY_PICKER_GROUPS,
             //#endif
             OPEN_TOOLS);
 
@@ -1508,13 +1506,12 @@ public final class Configs implements IConfigHandler
             "entityRenderHoldShowHotkey", "", KeybindSettings.MODIFIER_INGAME).apply(DISABLED_KEY);
     //#if MC >= 1.21.1
     public static final ConfigHotkey ENTITY_RENDER_GROUP_ADD = new ConfigHotkey("entityRenderGroupAdd", "").apply(DISABLED_KEY);
-    public static final ConfigHotkey ENTITY_RENDER_GROUP_REMOVE = new ConfigHotkey("entityRenderGroupRemove", "").apply(DISABLED_KEY);
     //#endif
     private static final List<IConfigBase> ENTITY_RENDER_DISABLE_CHILDREN = List.of(
             ENTITY_RENDER_DISABLE_MODE, ENTITY_RENDER_DISABLE_MODE_HOTKEY, ENTITY_RENDER_DISABLE_BLACKLIST,
             ENTITY_RENDER_DISABLE_WHITELIST, ENTITY_RENDER_HOLD_SHOW, ENTITY_RENDER_HOLD_SHOW_HOTKEY
             //#if MC >= 1.21.1
-            , ENTITY_RENDER_GROUP_ADD, ENTITY_RENDER_GROUP_REMOVE
+            , ENTITY_RENDER_GROUP_ADD
             //#endif
             );
     //#endif
@@ -1587,6 +1584,7 @@ public final class Configs implements IConfigHandler
     public static final ConfigBooleanHotkeyed CUSTOM_BLOCK_RENDER_DISABLE = new ConfigBooleanHotkeyed("customBlockRenderDisable", false, "").apply(DISABLED_KEY);
     public static final ConfigBoolean BLOCK_RENDER_DISABLE_EXPANDED = new ConfigBoolean("blockRenderDisableExpanded", false).apply(DISABLED_KEY);
     public static final ConfigBoolean BLOCK_RENDER_HIDE_BLOCK_ENTITIES = new ConfigBoolean("blockRenderHideBlockEntities", true).apply(DISABLED_KEY);
+    public static final ConfigBoolean BLOCK_RENDER_KEEP_LIGHT = new ConfigBoolean("blockRenderKeepLight", true).apply(DISABLED_KEY);
     public static final ConfigBoolean BLOCK_RENDER_HIDE_OUTLINE = new ConfigBoolean("blockRenderHideOutline", false).apply(DISABLED_KEY);
     public static final ConfigBoolean BLOCK_RENDER_HOLD_SHOW = new ConfigBoolean("blockRenderHoldShow", false).apply(DISABLED_KEY);
     public static final ConfigHotkey BLOCK_RENDER_HOLD_SHOW_HOTKEY = new ConfigHotkey("blockRenderHoldShowHotkey", "", KeybindSettings.MODIFIER_INGAME).apply(DISABLED_KEY);
@@ -1601,6 +1599,7 @@ public final class Configs implements IConfigHandler
     public static final ConfigHotkey BLOCK_RENDER_GROUP_REMOVE = new ConfigHotkey("blockRenderGroupRemove", "").apply(DISABLED_KEY);
     private static final List<IConfigBase> BLOCK_RENDER_GROUP_CHILDREN = List.of(
             BLOCK_RENDER_LIST_MODE, BLOCK_RENDER_BLACKLIST, BLOCK_RENDER_WHITELIST, BLOCK_RENDER_HIDE_BLOCK_ENTITIES, BLOCK_RENDER_HIDE_OUTLINE,
+            BLOCK_RENDER_KEEP_LIGHT,
             BLOCK_RENDER_HOLD_SHOW, BLOCK_RENDER_HOLD_SHOW_HOTKEY, BLOCK_RENDER_GROUP_ADD,
             BLOCK_RENDER_GROUP_REMOVE);
     //#endif
@@ -1610,6 +1609,7 @@ public final class Configs implements IConfigHandler
             BLOCK_RENDER_DISABLE_EXPANDED,
             BLOCK_RENDER_LIST_MODE,
             BLOCK_RENDER_BLACKLIST, BLOCK_RENDER_WHITELIST,
+            BLOCK_RENDER_KEEP_LIGHT,
             BLOCK_RENDER_HIDE_BLOCK_ENTITIES,
             BLOCK_RENDER_HIDE_OUTLINE,
             BLOCK_RENDER_HOLD_SHOW,
@@ -1628,12 +1628,10 @@ public final class Configs implements IConfigHandler
             DISABLE_NON_SOURCE_FLUID_RENDERING,
     //#if MC >= 1.21.1
             CUSTOM_ENTITY_RENDER_DISABLE, ENTITY_RENDER_DISABLE_EXPANDED,
-            //#if MC >= 1.21.1
-            ENTITY_RENDER_GROUP_ADD, ENTITY_RENDER_GROUP_REMOVE,
-            //#endif
             ENTITY_RENDER_DISABLE_MODE, ENTITY_RENDER_DISABLE_BLACKLIST, ENTITY_RENDER_DISABLE_WHITELIST,
             ENTITY_RENDER_DISABLE_MODE_HOTKEY,
             ENTITY_RENDER_HOLD_SHOW, ENTITY_RENDER_HOLD_SHOW_HOTKEY,
+            ENTITY_RENDER_GROUP_ADD,
     //#endif
             ENTITY_RENDER_AGGREGATION,
             ENTITY_AGGREGATION_THRESHOLD,
@@ -1858,7 +1856,6 @@ public final class Configs implements IConfigHandler
                     BLOCK_RENDER_GROUP_ADD,
                     BLOCK_RENDER_GROUP_REMOVE,
                     ENTITY_RENDER_GROUP_ADD,
-                    ENTITY_RENDER_GROUP_REMOVE,
     //#endif
                     ENTITY_RENDER_HOLD_SHOW, ENTITY_RENDER_HOLD_SHOW_HOTKEY,
     //#endif
@@ -1940,6 +1937,7 @@ public final class Configs implements IConfigHandler
             io.github.halfmasa.xaerobinding.feature.EntityGlowService.reload();
             io.github.halfmasa.xaerobinding.feature.BlockGlowService.getInstance().reload();
             io.github.halfmasa.xaerobinding.feature.GlowRuleHotkeys.reload();
+            io.github.halfmasa.xaerobinding.picker.PickerGroupHotkeys.reload();
             //#endif
         }
     }
@@ -2531,9 +2529,7 @@ public final class Configs implements IConfigHandler
     //#if MC >= 1.21.1
                 //#if MC >= 1.21.1
                 config == REGISTRY_PICKER_ENTITY_MODELS ||
-                //#if MC == 26.3
-                config == REGISTRY_PICKER_ENTRY_TOGGLE ||
-                //#endif
+                config == REGISTRY_PICKER_ENTRY_TOGGLE || config == REGISTRY_PICKER_GROUPS ||
                 ALL_MODE_HUD_CHILDREN.contains(config) || CONTAINER_COMPARATOR_CHILDREN.contains(config) ||
     //#if MC >= 1.21.1
                 GUI_OPACITY_CHILDREN.contains(config) ||
@@ -2615,9 +2611,7 @@ public final class Configs implements IConfigHandler
         //#endif
         //#if MC >= 1.21.1
         if (config == REGISTRY_PICKER_ENTITY_MODELS) return BETTER_REGISTRY_PICKER;
-        //#if MC == 26.3
-        if (config == REGISTRY_PICKER_ENTRY_TOGGLE) return BETTER_REGISTRY_PICKER;
-        //#endif
+        if (config == REGISTRY_PICKER_ENTRY_TOGGLE || config == REGISTRY_PICKER_GROUPS) return BETTER_REGISTRY_PICKER;
         if (ALL_MODE_HUD_CHILDREN.contains(config)) return ALL_MODE_HUD;
         if (CONTAINER_COMPARATOR_CHILDREN.contains(config)) return CONTAINER_COMPARATOR_OUTPUT;
     //#if MC >= 1.21.1
@@ -2746,9 +2740,8 @@ public final class Configs implements IConfigHandler
                 //#if MC >= 1.21.1
                 .filter(config -> config != REGISTRY_PICKER_EXPANDED)
                 .filter(config -> config != REGISTRY_PICKER_ENTITY_MODELS || REGISTRY_PICKER_EXPANDED.getBooleanValue())
-                //#if MC == 26.3
                 .filter(config -> config != REGISTRY_PICKER_ENTRY_TOGGLE || REGISTRY_PICKER_EXPANDED.getBooleanValue())
-                //#endif
+                .filter(config -> config != REGISTRY_PICKER_GROUPS || REGISTRY_PICKER_EXPANDED.getBooleanValue())
                 .filter(config -> config != ALL_MODE_HUD_EXPANDED && config != CONTAINER_COMPARATOR_EXPANDED)
                 .filter(config -> !ALL_MODE_HUD_CHILDREN.contains(config) || ALL_MODE_HUD_EXPANDED.getBooleanValue())
                 .filter(config -> !CONTAINER_COMPARATOR_CHILDREN.contains(config) || CONTAINER_COMPARATOR_EXPANDED.getBooleanValue())
@@ -3117,9 +3110,7 @@ public final class Configs implements IConfigHandler
         //#endif
         //#if MC >= 1.21.1
         if (config == REGISTRY_PICKER_ENTITY_MODELS) return REGISTRY_PICKER_EXPANDED.getBooleanValue();
-        //#if MC == 26.3
-        if (config == REGISTRY_PICKER_ENTRY_TOGGLE) return REGISTRY_PICKER_EXPANDED.getBooleanValue();
-        //#endif
+        if (config == REGISTRY_PICKER_ENTRY_TOGGLE || config == REGISTRY_PICKER_GROUPS) return REGISTRY_PICKER_EXPANDED.getBooleanValue();
         if (ALL_MODE_HUD_CHILDREN.contains(config)) return ALL_MODE_HUD_EXPANDED.getBooleanValue();
         if (CONTAINER_COMPARATOR_CHILDREN.contains(config)) return CONTAINER_COMPARATOR_EXPANDED.getBooleanValue();
     //#if MC >= 1.21.1

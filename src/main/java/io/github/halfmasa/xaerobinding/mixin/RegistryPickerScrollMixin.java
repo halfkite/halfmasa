@@ -11,24 +11,23 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import fi.dy.masa.malilib.gui.widgets.WidgetListStringListEdit;
 @Mixin(value=GuiStringListEdit.class,remap=false)
 public abstract class RegistryPickerScrollMixin {
-    //#if MC == 26.3
     @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final @org.spongepowered.asm.mixin.Mutable
     private fi.dy.masa.malilib.config.IConfigStringList config;
 
     @Inject(method="initGui", at=@At("HEAD"))
     private void halfmasa$openEntryList(CallbackInfo ci) {
+        if ((Object) this instanceof io.github.halfmasa.xaerobinding.picker.PickerGroupScreen) return;
         var editor = (RegistryPickerStringEditorAccessor) this;
-        if (editor.halfmasa$pickerDialogHandler() == null)
+        if (editor.halfmasa$pickerDialogHandler() == null && editor.halfmasa$pickerConfigGui() != null)
             config = io.github.halfmasa.xaerobinding.picker.PickerEditList.open(
                     editor.halfmasa$pickerConfigGui().getModId(), config);
     }
 
-    @Inject(method="removed", at=@At(value="INVOKE", target=
+    @Inject(method={"removed","method_25432"}, at=@At(value="INVOKE", target=
             "Lfi/dy/masa/malilib/gui/widgets/WidgetListStringListEdit;applyPendingModifications()V", shift=At.Shift.AFTER))
     private void halfmasa$commitEntryList(CallbackInfo ci) {
         if (config instanceof io.github.halfmasa.xaerobinding.picker.PickerEditList entries) entries.commit();
     }
-    //#endif
     @Inject(method="initGui",at=@At("RETURN"),require=0)
     private void halfmasa$restorePickerScroll(CallbackInfo ci){PickerScrollMemory.restore((GuiStringListEdit)(Object)this);}
 
@@ -43,9 +42,7 @@ public abstract class RegistryPickerScrollMixin {
     private boolean halfmasa$includeHiddenDrafts(WidgetListStringListEdit list, Operation<Boolean> original)
     {
         boolean hadHiddenDrafts = PickerScrollMemory.applyHidden((GuiStringListEdit) (Object) this, list.getConfig());
-        //#if MC == 26.3
         if (config instanceof io.github.halfmasa.xaerobinding.picker.PickerEditList entries && entries.changed()) return true;
-        //#endif
         return original.call(list) || hadHiddenDrafts;
     }
 }

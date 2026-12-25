@@ -98,9 +98,13 @@ public final class CustomConfigGroupStore
                 var pickerGroups = templates.stream().filter(template -> template != null &&
                         Configs.BETTER_REGISTRY_PICKER.getName().equals(template.mainConfig)).toList();
                 addedGroups |= ensureDefaults(source, pickerGroups, "registry-picker-v1", false);
-                //#if MC == 26.3
-                addedGroups |= migratePickerToggle();
-                //#endif
+                String picker = Configs.BETTER_REGISTRY_PICKER.getName();
+                addedGroups |= migrateChild("picker-toggle-v1", picker, Configs.REGISTRY_PICKER_ENTRY_TOGGLE.getName());
+                addedGroups |= migrateChild("picker-groups-v1", picker, Configs.REGISTRY_PICKER_GROUPS.getName());
+                addedGroups |= migrateChild("render-light-v1", Configs.CUSTOM_BLOCK_RENDER_DISABLE.getName(),
+                        Configs.BLOCK_RENDER_KEEP_LIGHT.getName());
+                addedGroups |= migrateChild("entity-render-add-v1", Configs.CUSTOM_ENTITY_RENDER_DISABLE.getName(),
+                        Configs.ENTITY_RENDER_GROUP_ADD.getName());
             }
             String migration = HALF_MASA_SOURCE + "::favorites-independent-v1";
             if (!this.initializedDefaultVersions.contains(migration))
@@ -133,12 +137,9 @@ public final class CustomConfigGroupStore
     }
 
     //#if MC >= 1.21.1
-    //#if MC == 26.3
-    private boolean migratePickerToggle()
+    private boolean migrateChild(String migration, String parent, String name)
     {
-        if (!this.initializedDefaultVersions.add(HALF_MASA_SOURCE + "::picker-toggle-v1")) return false;
-        String parent = Configs.BETTER_REGISTRY_PICKER.getName();
-        String name = Configs.REGISTRY_PICKER_ENTRY_TOGGLE.getName();
+        if (!this.initializedDefaultVersions.add(HALF_MASA_SOURCE + "::" + migration)) return false;
         String child = reference(HALF_MASA_SOURCE, name);
         Group group = find("builtin_halfmasa_" + parent);
         boolean added = group != null && sameMain(group, HALF_MASA_SOURCE, parent)
@@ -148,7 +149,6 @@ public final class CustomConfigGroupStore
         save();
         return added;
     }
-    //#endif
     private boolean migrateInvisibleMarkerChild()
     {
         if (!this.initializedDefaultVersions.contains(HALF_MASA_SOURCE + "::" + BUILT_IN_GROUPS_VERSION)

@@ -18,11 +18,20 @@ import net.minecraft.resources.Identifier;
 import io.github.halfmasa.xaerobinding.config.Configs;
 
 //#if MC >= 1.21.11
-public record EntityGlowRule(TargetType type, Identifier id, int color, boolean enabled, String hotkey, int distance)
+public record EntityGlowRule(TargetType type, Identifier id, int color, boolean enabled, String hotkey, int distance, String nbt)
 //#else
-//$$ public record EntityGlowRule(TargetType type, ResourceLocation id, int color, boolean enabled, String hotkey, int distance)
+//$$ public record EntityGlowRule(TargetType type, ResourceLocation id, int color, boolean enabled, String hotkey, int distance, String nbt)
 //#endif
 {
+    //#if MC >= 1.21.11
+    public EntityGlowRule(TargetType type, Identifier id, int color, boolean enabled, String hotkey, int distance) {
+    //#else
+    //$$ public EntityGlowRule(TargetType type, ResourceLocation id, int color, boolean enabled, String hotkey, int distance) {
+    //#endif
+        this(type, id, color, enabled, hotkey, distance, "");
+    }
+
+    public String target() { return id.toString() + nbt; }
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
     public static final int INHERIT_DISTANCE = 0;
     public static final int DEFAULT_BLOCK_DISTANCE = 16;
@@ -43,7 +52,7 @@ public record EntityGlowRule(TargetType type, Identifier id, int color, boolean 
 
     public EntityGlowRule withEnabled(boolean enabled)
     {
-        return new EntityGlowRule(this.type, this.id, this.color, enabled, this.hotkey, this.distance);
+        return new EntityGlowRule(this.type, this.id, this.color, enabled, this.hotkey, this.distance, this.nbt);
     }
     public enum TargetType
     {
@@ -95,6 +104,11 @@ public record EntityGlowRule(TargetType type, Identifier id, int color, boolean 
         try
         {
             String hotkey = new String(Base64.getUrlDecoder().decode(fields[4]), StandardCharsets.UTF_8);
+            if (type == TargetType.ENTITY && fields.length == 6 && fields[5].startsWith("nbt=")) {
+                String tag = new String(Base64.getUrlDecoder().decode(fields[5].substring(4)), StandardCharsets.UTF_8);
+                if (!tag.startsWith("{") || EntityEntry.parse(id.toString() + tag) == null) return null;
+                return new EntityGlowRule(type, id, color, Boolean.parseBoolean(fields[3]), hotkey, INHERIT_DISTANCE, tag);
+            }
             return new EntityGlowRule(type, id, color, Boolean.parseBoolean(fields[3]), hotkey,
                     distance == null ? INHERIT_DISTANCE : distance);
         }
@@ -123,13 +137,16 @@ public record EntityGlowRule(TargetType type, Identifier id, int color, boolean 
         return null;
     }
 
-    public String key() { return this.type.serialized() + "|" + this.id; }
+    public String key() { return this.type.serialized() + "|" + target(); }
     public String encode()
     {
         String encodedHotkey = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(this.hotkey.getBytes(StandardCharsets.UTF_8));
-        String encoded = this.key() + "|" + String.format(Locale.ROOT, "%08X", this.color)
-                + "|" + this.enabled + "|" + encodedHotkey;
+        // Store SNBT separately so quoted pipes and mixed-case strings round-trip.
+        String encoded = type.serialized() + "|" + id + "|" + String.format(Locale.ROOT, "%08X", color)
+                + "|" + enabled + "|" + encodedHotkey;
+        if (!nbt.isEmpty()) return encoded + "|nbt=" + Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(nbt.getBytes(StandardCharsets.UTF_8));
         return this.type == TargetType.BLOCK && this.distance != INHERIT_DISTANCE
                 ? encoded + "|" + this.distance : encoded;
     }

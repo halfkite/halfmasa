@@ -25,8 +25,7 @@ public abstract class SodiumLevelSliceFluidMixin
             BlockPos pos, CallbackInfoReturnable<FluidState> cir)
     {
         FluidState fluidState = cir.getReturnValue();
-        if (Configs.DISABLE_FLUID_RENDERING.getBooleanValue() ||
-                (Configs.DISABLE_NON_SOURCE_FLUID_RENDERING.getBooleanValue() && !fluidState.isSource()))
+        if (io.github.halfmasa.xaerobinding.feature.renderfilter.RenderFilterController.INSTANCE.hideFluid(fluidState))
         {
             cir.setReturnValue(Fluids.EMPTY.defaultFluidState());
         }

@@ -228,6 +228,16 @@ public final class RenderFilterController implements IClientTickHandler {
         hideBlockEntities=be; hideOutline=outline;
     }
     public boolean blockFiltering() { return effectiveBlocks.active(); }
+    public boolean hideFluid(net.minecraft.world.level.material.FluidState fluid) {
+        var rules = effectiveBlocks;
+        if (rules.active() && !fluid.isEmpty()) {
+            var block = fluid.createLegacyBlock().getBlock();
+            if ((block == net.minecraft.world.level.block.Blocks.WATER || block == net.minecraft.world.level.block.Blocks.LAVA)
+                    && rules.values().contains(block)) return !rules.inverse();
+        }
+        return Configs.DISABLE_FLUID_RENDERING.getBooleanValue()
+                || (Configs.DISABLE_NON_SOURCE_FLUID_RENDERING.getBooleanValue() && !fluid.isSource());
+    }
     public boolean hideBlock(BlockState state) { return state != null && !state.isAir() && effectiveBlocks.hides(state.getBlock()); }
     public boolean hideBlockEntity(BlockState state) { return hideBlockEntities && hideBlock(state); }
     public boolean hideOutline(BlockState state) { return hideOutline && hideBlock(state); }
@@ -243,6 +253,8 @@ public final class RenderFilterController implements IClientTickHandler {
         blockHold = held;
         boolean reloadPacks = updateBlockList(mc);
         publishBlockRules();
+        if (FilteredLighting.tick(mc, effectiveBlocks, Configs.BLOCK_RENDER_KEEP_LIGHT.getBooleanValue()))
+            refreshPending = true;
         if (reloadPacks) {
             refreshPending = false;
             mc.reloadResourcePacks();
@@ -255,8 +267,7 @@ public final class RenderFilterController implements IClientTickHandler {
     {
         bind(Configs.BLOCK_RENDER_GROUP_ADD, () -> pickBlock(true));
         bind(Configs.BLOCK_RENDER_GROUP_REMOVE, () -> pickBlock(false));
-        bind(Configs.ENTITY_RENDER_GROUP_ADD, () -> pickEntity(true));
-        bind(Configs.ENTITY_RENDER_GROUP_REMOVE, () -> pickEntity(false));
+        bind(Configs.ENTITY_RENDER_GROUP_ADD, this::addTargetEntity);
     }
 
     private static void bind(ConfigHotkey key, java.util.function.BooleanSupplier action)
@@ -274,7 +285,7 @@ public final class RenderFilterController implements IClientTickHandler {
         return updateList(list, BuiltInRegistries.BLOCK.getKey(block), add);
     }
 
-    private boolean pickEntity(boolean add)
+    private boolean addTargetEntity()
     {
         var client = Minecraft.getInstance();
         if (client.level == null || client.player == null || !(client.hitResult instanceof EntityHitResult hit)) return false;
@@ -284,7 +295,16 @@ public final class RenderFilterController implements IClientTickHandler {
             case WHITELIST -> Configs.ENTITY_RENDER_DISABLE_WHITELIST;
             case NONE -> null;
         };
-        return list != null && updateList(list, BuiltInRegistries.ENTITY_TYPE.getKey(hit.getEntity().getType()), add);
+        if (list == null) return false;
+        var selector = io.github.halfmasa.xaerobinding.feature.EntityEntry.fromTarget(hit.getEntity());
+        if (list.getStrings().stream().anyMatch(selector::sameSelector)) return false;
+        String entry = selector.id().toString() + selector.suffix();
+        var entries = new ArrayList<>(list.getStrings());
+        entries.add(entry);
+        list.setStrings(entries);
+        new Configs().save();
+        message("+ " + entry);
+        return true;
     }
 
     //#if MC >= 1.21.11

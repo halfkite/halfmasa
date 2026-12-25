@@ -220,6 +220,7 @@ processResources {
     }
     filesMatching('halfmasa.mixins.json') {
         filter { line ->
+            if (project.mcVersion >= 1_21_11 && line.contains('"RegistryPickerActionMixin"')) return null
             if (project.mcVersion < 1_21_01 && line.contains('"PlacementPreview')) return null
             if (project.mcVersion < 1_21_01 && line.contains('"FluidTransparency')) return null
             if (project.mcVersion < 1_21_01 && line.contains('"MasaFavorites')) return null

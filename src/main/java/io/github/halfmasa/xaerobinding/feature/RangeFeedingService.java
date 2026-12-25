@@ -38,7 +38,7 @@ public final class RangeFeedingService implements IClientTickHandler
     private final ArrayDeque<UUID> singleQueue = new ArrayDeque<>();
     private final Map<UUID, Long> attemptedAt = new HashMap<>();
     private final Set<UUID> singleAttempted = new HashSet<>();
-    private Set<EntityType<?>> blacklist = Set.of(), whitelist = Set.of();
+    private EntityEntry.Index<Boolean> blacklist = new EntityEntry.Index<>(), whitelist = new EntityEntry.Index<>();
     private LocalPlayer actor;
     private ClientLevel level;
     private boolean holdActive, singleFeedPending, blockedUntilRelease, hasInteracted;
@@ -56,23 +56,8 @@ public final class RangeFeedingService implements IClientTickHandler
         if (!invalid.isEmpty()) XaeroWorldBinding.LOGGER.warn("Ignoring invalid or unregistered range feeding entity IDs: {}", invalid);
     }
 
-    private static Set<EntityType<?>> normalize(List<String> entries, Set<String> invalid)
-    {
-        Set<EntityType<?>> result = new HashSet<>();
-        for (String entry : entries)
-        {
-            if (entry == null || entry.isBlank()) continue;
-            String value = entry.trim().toLowerCase(Locale.ROOT);
-            if (!value.contains(":")) value = "minecraft:" + value;
-            //#if MC >= 1.21.11
-            Identifier id = Identifier.tryParse(value);
-            //#else
-            //$$ ResourceLocation id = ResourceLocation.tryParse(value);
-            //#endif
-            var type = id == null ? java.util.Optional.<EntityType<?>>empty() : BuiltInRegistries.ENTITY_TYPE.getOptional(id);
-            if (type.isPresent()) result.add(type.get()); else invalid.add(entry);
-        }
-        return Set.copyOf(result);
+    private static EntityEntry.Index<Boolean> normalize(List<String> entries, Set<String> invalid) {
+        return EntityEntry.compile(entries, invalid);
     }
 
     public boolean requestSingleFeed()
@@ -216,8 +201,8 @@ public final class RangeFeedingService implements IClientTickHandler
         boolean allowed = switch ((RangeFeedingListMode) Configs.RANGE_FEEDING_LIST_MODE.getOptionListValue())
         {
             case NONE -> true;
-            case BLACKLIST -> !this.blacklist.contains(animal.getType());
-            case WHITELIST -> this.whitelist.contains(animal.getType());
+            case BLACKLIST -> !this.blacklist.contains(animal);
+            case WHITELIST -> this.whitelist.contains(animal);
         };
         if (!allowed || this.actor.getMainHandItem().isEmpty() || !animal.isFood(this.actor.getMainHandItem())) return false;
         // Baby feeding remains possible when protection is off, independently of adult breeding readiness.

@@ -27,6 +27,17 @@ import io.github.halfmasa.xaerobinding.config.Configs;
 //#endif
 public abstract class LiquidBlockRendererMixin
 {
+    @Inject(method = "isFaceOccludedByNeighbor", at = @At("HEAD"), cancellable = true)
+    //#if MC >= 1.21.3
+    private static void halfmasa$exposeLiquid(net.minecraft.core.Direction direction, float height, BlockState neighbor,
+    //#else
+    //$$ private static void halfmasa$exposeLiquid(net.minecraft.world.level.BlockGetter view, BlockPos pos,
+    //$$         net.minecraft.core.Direction direction, float height, BlockState neighbor,
+    //#endif
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> result) {
+        if (io.github.halfmasa.xaerobinding.feature.renderfilter.RenderFilterController.INSTANCE.hideBlock(neighbor))
+            result.setReturnValue(false);
+    }
     @Inject(method = "tesselate", at = @At("HEAD"), cancellable = true)
     private void halfmasa_disableConfiguredFluidRendering(
             BlockAndTintGetter level, BlockPos pos,
@@ -38,8 +49,7 @@ public abstract class LiquidBlockRendererMixin
             BlockState blockState,
             FluidState fluidState, CallbackInfo ci)
     {
-        if (Configs.DISABLE_FLUID_RENDERING.getBooleanValue() ||
-                (Configs.DISABLE_NON_SOURCE_FLUID_RENDERING.getBooleanValue() && !fluidState.isSource()))
+        if (io.github.halfmasa.xaerobinding.feature.renderfilter.RenderFilterController.INSTANCE.hideFluid(fluidState))
         {
             ci.cancel();
         }

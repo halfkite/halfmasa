@@ -54,10 +54,15 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
     private RegistryIndex.Entry hovered;
     private ClientLevel previewLevel;
     private final Map<String, Optional<LivingEntity>> entityPreviews = new HashMap<>();
-    public record Row(RegistryIndex.Kind heading,List<RegistryIndex.Entry> cells) {}
+    public record Row(RegistryIndex.Kind heading,List<RegistryIndex.Entry> cells, boolean presets) {
+        Row(RegistryIndex.Kind heading,List<RegistryIndex.Entry> cells) { this(heading,cells,false); }
+    }
     public static void openSingle(Screen parent, Set<RegistryIndex.Kind> kinds, Consumer<RegistryIndex.Entry> selected)
     {
-        GuiBase.openGui(new RegistryPickerScreen(parent, kinds, entry -> true, selected, null));
+        boolean supportsNbt = parent instanceof io.github.halfmasa.xaerobinding.gui.EntityGlowRulesScreen
+                || parent instanceof fi.dy.masa.malilib.gui.GuiStringListEdit editor
+                    && PickerPolicy.kinds("halfmasa",editor.getConfig()).contains(RegistryIndex.Kind.ENTITY);
+        GuiBase.openGui(new RegistryPickerScreen(parent, kinds, entry -> supportsNbt || !entry.id().contains("{"), selected, null));
     }
 
     public RegistryPickerScreen(Screen parent,Set<RegistryIndex.Kind> kinds,Predicate<RegistryIndex.Entry> allowed,Consumer<RegistryIndex.Entry> single,Consumer<Collection<String>> multi) {
@@ -140,9 +145,9 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
         if (level == null) return false;
         var entity = entityPreviews.computeIfAbsent(entry.id(), key -> BuiltInRegistries.ENTITY_TYPE
                 //#if MC >= 1.21.11
-                .getOptional(Identifier.parse(key))
+                .getOptional(Identifier.parse(io.github.halfmasa.xaerobinding.feature.EntityEntry.base(key)))
                 //#else
-                //$$ .getOptional(ResourceLocation.parse(key))
+                //$$ .getOptional(ResourceLocation.parse(io.github.halfmasa.xaerobinding.feature.EntityEntry.base(key)))
                 //#endif
                 //#if MC >= 1.21.3
                 .map(type -> type.create(level, EntitySpawnReason.COMMAND))
@@ -153,6 +158,16 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
                 .map(LivingEntity.class::cast)
                 .map(preview -> {
                     // The inventory renderer uses entity IDs for item models. Previews stay detached from the world.
+                    if (key.contains("{")) {
+                        var selector = io.github.halfmasa.xaerobinding.feature.EntityEntry.parse(key);
+                        if (selector != null && selector.condition() != null)
+                            //#if MC >= 1.21.8
+                            preview.load(net.minecraft.world.level.storage.TagValueInput.create(
+                                    net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), selector.condition()));
+                            //#else
+                            //$$ preview.load(selector.condition());
+                            //#endif
+                    }
                     preview.setId(-entityPreviews.size() - 1);
                     return preview;
                 })).orElse(null);
@@ -211,6 +226,15 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
             var rows=new ArrayList<Row>();
             for(var k:RegistryIndex.Kind.values()) {
                 var group=entries.stream().filter(e->e.kind()==k).toList();
+                if (k == RegistryIndex.Kind.ENTITY) {
+                    var presets = group.stream().filter(e -> e.id().contains("{")).toList();
+                    if (!presets.isEmpty()) {
+                        rows.add(new Row(k,List.of(),true));
+                        for (int i=0;i<presets.size();i+=columns)
+                            rows.add(new Row(null,List.copyOf(presets.subList(i,Math.min(i+columns,presets.size())))));
+                        group = group.stream().filter(e -> !e.id().contains("{")).toList();
+                    }
+                }
                 if(group.isEmpty())continue;
                 rows.add(new Row(k,List.of()));
                 for(int i=0;i<group.size();i+=columns)rows.add(new Row(null,List.copyOf(group.subList(i,Math.min(i+columns,group.size())))));
@@ -259,6 +283,7 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
             if(entry==null)return;
             if(entry.heading()!=null){
                 String text=Component.translatable("halfmasa.picker.kind."+entry.heading().name().toLowerCase(Locale.ROOT)).getString();
+                if (entry.presets()) text=Component.translatable("halfmasa.picker.nbt.heading").getString();
                 int start=x+getStringWidth(text)+8;
                 //#if MC >= 1.21.8
                 drawString(ctx,x+2,y+5,0xffbbbbbb,text);

@@ -13,6 +13,9 @@ public abstract class RegistryPickerNativeMixin {
     @ModifyVariable(method="openGui",at=@At("HEAD"),argsOnly=true,require=0)
     private static Screen halfmasa$replaceNativePicker(Screen screen){
         if (!PickerPolicy.enabled()) return screen;
+        if (screen instanceof fi.dy.masa.malilib.gui.GuiStringListEdit editor
+                && screen.getClass() == fi.dy.masa.malilib.gui.GuiStringListEdit.class)
+            return PickerGroupScreen.wrap(editor);
         if(screen==null||screen.getClass()!=GuiStringListSelection.class)return screen;
         var original=(GuiStringListSelection)screen;
         var candidates=PickerPolicy.registryCandidates(original.getStrings());

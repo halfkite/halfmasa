@@ -22,8 +22,7 @@ public abstract class SodiumFluidRendererMixin
             @Coerce Object levelSlice, BlockState blockState, FluidState fluidState, BlockPos pos, BlockPos origin,
             @Coerce Object translucentCollector, @Coerce Object buffers, CallbackInfo ci)
     {
-        if (Configs.DISABLE_FLUID_RENDERING.getBooleanValue() ||
-                (Configs.DISABLE_NON_SOURCE_FLUID_RENDERING.getBooleanValue() && !fluidState.isSource()))
+        if (io.github.halfmasa.xaerobinding.feature.renderfilter.RenderFilterController.INSTANCE.hideFluid(fluidState))
         {
             ci.cancel();
         }

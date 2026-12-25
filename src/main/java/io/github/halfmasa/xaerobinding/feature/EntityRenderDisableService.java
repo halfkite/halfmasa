@@ -21,8 +21,8 @@ import io.github.halfmasa.xaerobinding.config.EntityRenderDisableMode;
 /** Immutable type rules are replaced only when configuration changes, never per entity/frame. */
 public final class EntityRenderDisableService
 {
-    private record Rules(Set<EntityType<?>> whitelist, Set<EntityType<?>> blacklist) {}
-    private static volatile Rules rules = new Rules(Set.of(), Set.of());
+    private record Rules(EntityEntry.Index<Boolean> whitelist, EntityEntry.Index<Boolean> blacklist) {}
+    private static volatile Rules rules = new Rules(new EntityEntry.Index<>(), new EntityEntry.Index<>());
     private EntityRenderDisableService() {}
 
     public static void reload()
@@ -32,25 +32,8 @@ public final class EntityRenderDisableService
                 normalize(Configs.ENTITY_RENDER_DISABLE_BLACKLIST.getStrings(), invalid));
         if (!invalid.isEmpty()) XaeroWorldBinding.LOGGER.warn("Ignoring invalid or unregistered entity rendering IDs: {}", invalid);
     }
-    private static Set<EntityType<?>> normalize(List<String> entries, Set<String> invalid)
-    {
-        var types = new HashSet<EntityType<?>>();
-        for (String entry : entries)
-        {
-            if (entry == null || entry.isBlank()) continue;
-            String input = entry.trim().toLowerCase(Locale.ROOT);
-            if (!input.contains(":")) input = "minecraft:" + input;
-            //#if MC >= 1.21.1
-            Identifier id = Identifier.tryParse(input);
-            //#else
-            //$$ ResourceLocation id = ResourceLocation.tryParse(input);
-            //#endif
-            if (id == null) { invalid.add(entry); continue; }
-            // getOptional avoids the registry's default entity for an unknown ID.
-            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
-            if (type.isPresent()) types.add(type.get()); else invalid.add(entry);
-        }
-        return Set.copyOf(types);
+    private static EntityEntry.Index<Boolean> normalize(List<String> entries, Set<String> invalid) {
+        return EntityEntry.compile(entries, invalid);
     }
     public static boolean isFiltering()
     {
@@ -70,8 +53,8 @@ public final class EntityRenderDisableService
         return switch ((EntityRenderDisableMode)Configs.ENTITY_RENDER_DISABLE_MODE.getOptionListValue())
         {
             //#if MC >= 1.21.1
-            case BLACKLIST -> rules.blacklist.contains(entity.getType());
-            case WHITELIST -> !rules.whitelist.contains(entity.getType());
+            case BLACKLIST -> rules.blacklist.contains(entity);
+            case WHITELIST -> !rules.whitelist.contains(entity);
             //#else
             //$$ case BLACKLIST -> !rules.blacklist.contains(entity.getType());
             //$$ case WHITELIST -> rules.whitelist.contains(entity.getType());

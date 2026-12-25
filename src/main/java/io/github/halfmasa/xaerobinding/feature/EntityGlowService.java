@@ -19,19 +19,19 @@ public final class EntityGlowService
 
     public static void reload()
     {
-        Map<String, Integer> entities = new HashMap<>();
+        var entities = new EntityEntry.Index<Integer>();
         Map<String, Integer> items = new HashMap<>();
         for (EntityGlowRule rule : EntityGlowRule.loadRules(false))
         {
             if (!rule.enabled()) continue;
             switch (rule.type())
             {
-                case ENTITY -> entities.put(rule.id().toString(), rule.color());
+                case ENTITY -> entities.add(EntityEntry.parse(rule.target()), rule.color());
                 case ITEM -> items.put(rule.id().toString(), rule.color());
                 case BLOCK -> { }
             }
         }
-        rules = new Rules(Map.copyOf(entities), Map.copyOf(items));
+        rules = new Rules(entities, Map.copyOf(items));
     }
 
     public static Integer resolve(Entity entity)
@@ -54,10 +54,9 @@ public final class EntityGlowService
             Integer itemColor = current.items().get(itemId);
             if (itemColor != null) return itemColor;
         }
-        String entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
-        return current.entities().get(entityId);
+        return current.entities().resolve(entity);
     }
 
-    private record Rules(Map<String, Integer> entities, Map<String, Integer> items) {}
+    private record Rules(EntityEntry.Index<Integer> entities, Map<String, Integer> items) {}
 }
 //#endif

@@ -358,8 +358,9 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
         Configs.ENTITY_AGGREGATION_SCAN_INTERVAL.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearEntities());
         Configs.ENTITY_AGGREGATION_LABEL_POSITION.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearEntities());
         Configs.ENTITY_AGGREGATION_LIST_MODE.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearEntities());
-        Configs.ENTITY_AGGREGATION_WHITELIST.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearEntities());
-        Configs.ENTITY_AGGREGATION_BLACKLIST.setValueChangeCallback(config -> EntityRenderAggregation.getInstance().clearEntities());
+        Configs.ENTITY_AGGREGATION_WHITELIST.setValueChangeCallback(config -> EntityRenderAggregation.reloadEntityLists());
+        Configs.ENTITY_AGGREGATION_BLACKLIST.setValueChangeCallback(config -> EntityRenderAggregation.reloadEntityLists());
+        EntityRenderAggregation.reloadEntityLists();
         Configs.ITEM_SEARCH_HISTORY.setValueChangeCallback(config -> {
             ItemSearchHistoryService.getInstance().flush();
         });
@@ -379,6 +380,7 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
         //#endif
         //#if MC >= 1.21.1
         GlowRuleHotkeys.reload();
+        io.github.halfmasa.xaerobinding.picker.PickerGroupHotkeys.reload();
         //#endif
     //#if MC >= 1.21.1
         io.github.halfmasa.xaerobinding.feature.renderfilter.RenderFilterController.INSTANCE.register();
@@ -432,6 +434,8 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
         {
             manager.addKeybindToMap(hotkey.getKeybind());
         }
+        for (var hotkey : io.github.halfmasa.xaerobinding.picker.PickerGroupHotkeys.keys())
+            manager.addKeybindToMap(hotkey.getKeybind());
         //#endif
     }
 
@@ -441,6 +445,8 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
         manager.addHotkeysForCategory(XaeroWorldBinding.MOD_NAME, "halfmasa.hotkeys.category", Configs.HOTKEYS);
         //#if MC >= 1.21.1
         manager.addHotkeysForCategory(XaeroWorldBinding.MOD_NAME, "halfmasa.hotkeys.glow_rules", GlowRuleHotkeys.getHotkeys());
+        manager.addHotkeysForCategory(XaeroWorldBinding.MOD_NAME, "halfmasa.hotkeys.picker_groups",
+                io.github.halfmasa.xaerobinding.picker.PickerGroupHotkeys.keys());
         //#endif
     }
 

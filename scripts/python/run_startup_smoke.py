@@ -70,6 +70,44 @@ public abstract class ClientSmokeMixin {
      System.out.println("HALFMASA_SMOKE ADVANCEMENT_LAYOUT_PASS fullscreen="+fullscreen);
     }
     Class<?> configBase=Class.forName("fi.dy.masa.malilib.config.IConfigBase");
+    if(java.util.Arrays.stream(configs.getFields()).anyMatch(f -> f.getName().equals("REGISTRY_PICKER_GROUPS"))) {
+     String pkg="io.github.halfmasa.xaerobinding.";
+     Class.forName(pkg+"picker.PickerGroupScreen");
+     Class.forName(pkg+"feature.renderfilter.FilteredLighting");
+     for(String name:new String[]{"REGISTRY_PICKER_GROUPS","REGISTRY_PICKER_ENTRY_TOGGLE","BLOCK_RENDER_KEEP_LIGHT"}) {
+      Object flag=configs.getField(name).get(null);
+      if(!(boolean)flag.getClass().getMethod("getBooleanValue").invoke(flag))throw new AssertionError(name+" disabled");
+     }
+     if(java.util.Arrays.stream(configs.getFields()).anyMatch(f -> f.getName().equals("ENTITY_RENDER_GROUP_REMOVE")))
+      throw new AssertionError("retired entity removal shortcut");
+     Object addKey=configs.getField("ENTITY_RENDER_GROUP_ADD").get(null);
+     if(configs.getMethod("getExpansionParent",configBase).invoke(null,addKey)!=configs.getField("CUSTOM_ENTITY_RENDER_DISABLE").get(null))
+      throw new AssertionError("missing quick pick");
+     Class<?> selector=Class.forName(pkg+"feature.EntityEntry");
+     Method parse=selector.getMethod("parse",String.class);
+     Object blue=parse.invoke(null,"minecraft:axolotl{Variant:4}");
+     if(blue==null || !(boolean)selector.getMethod("sameSelector",String.class).invoke(blue,"axolotl{ Variant: 4 }")
+             || parse.invoke(null,"axolotl{")!=null)throw new AssertionError("entity selector");
+     Class<?> index=Class.forName(pkg+"picker.RegistryIndex");
+     Method entryId=Class.forName(pkg+"picker.RegistryIndex$Entry").getMethod("id");
+     java.util.Set<String> variants=new java.util.HashSet<>();
+     for(Object entry:(java.util.List<?>)index.getMethod("entries").invoke(null)) {
+      String value=(String)entryId.invoke(entry);
+      if(value.contains("{")) {
+       if(parse.invoke(null,value)==null)throw new AssertionError("invalid preset "+value);
+       variants.add(value);
+      }
+     }
+     if(!variants.contains("minecraft:axolotl{Variant:4}") || variants.size()<22)
+      throw new AssertionError("missing entity presets: "+variants);
+     Field presets=Class.forName(pkg+"picker.BlockRenderPresets").getDeclaredField("ALL");
+     presets.setAccessible(true);
+     var presetList=(java.util.List<?>)presets.get(null);
+     Method ids=presetList.get(0).getClass().getDeclaredMethod("ids");ids.setAccessible(true);
+     if(presetList.size()!=1 || !((java.util.List<?>)ids.invoke(presetList.get(0))).containsAll(java.util.List.of("minecraft:diamond_ore","minecraft:lava","minecraft:water")))
+      throw new AssertionError("mineral preset");
+     System.out.println("HALFMASA_SMOKE ENTITY_NBT_AND_PICKER_PASS");
+    }
     for(String name:new String[]{"RANGE_FEEDING","AUTO_EAT","BETTER_BOSS_BAR","INVISIBLE_BLOCKS","CUSTOM_ENTITY_RENDER_DISABLE","REMOVE_COOLDOWN_ANIMATIONS","REMOVE_ATTACK_SWING","REMOVE_INTERACT_SWING","REMOVE_ITEM_COOLDOWN_OVERLAY","REMOVE_EQUIP_ANIMATION"}) {
      Object option=configs.getField(name).get(null);
      if((boolean)option.getClass().getMethod("getBooleanValue").invoke(option)) throw new AssertionError("unsafe default: "+name);
@@ -282,6 +320,16 @@ def resolve_library(library):
     return destination
 
 
+def windows_machine(binary):
+    """Read the COFF Machine field from a Windows executable or DLL."""
+    binary.seek(0x3c)  # DOS header e_lfanew points to the PE signature.
+    binary.seek(int.from_bytes(binary.read(4), "little"))
+    header = binary.read(6)
+    if len(header) != 6 or header[:4] != b"PE\0\0":
+        raise ValueError(f"Invalid Windows executable header in {binary.name}")
+    return header[4:]
+
+
 def production_command(args, game, smoke_mod):
     properties = {}
     for line in (ROOT / f"versions/{args.version}/gradle.properties").read_text(encoding="utf-8").splitlines():
@@ -312,10 +360,17 @@ def production_command(args, game, smoke_mod):
     classpath = list(dict.fromkeys([mc_cache / "minecraft-client.jar", *resolved]))
     natives = game / "natives"
     natives.mkdir()
+    # LWJGL declares multiple Windows classifiers with identical OS rules, and
+    # JNA bundles multiple architectures in one jar. Match the actual JVM.
+    with (args.java_home / "bin/java.exe").open("rb") as java:
+        machine = windows_machine(java)
     for path in resolved:
         with zipfile.ZipFile(path) as library:
             for entry in library.infolist():
                 if entry.filename.lower().endswith(".dll"):
+                    with library.open(entry) as dll:
+                        if windows_machine(dll) != machine:
+                            continue
                     (natives / Path(entry.filename).name).write_bytes(library.read(entry))
     asset_id = info["assetIndex"]["id"]
     assets = next((path for path in [Path.home() / ".gradle/caches/fabric-loom/assets", Path(r"D:\我的世界\.minecraft\assets")]

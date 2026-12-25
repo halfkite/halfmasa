@@ -39,6 +39,8 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
             //#endif
         }
         if (mixinClassName.endsWith("CustomSodiumBlockFilterMixin") || mixinClassName.endsWith("CustomSodiumBlockFaceFilterMixin")
+                || mixinClassName.endsWith("FilteredLightSodiumMixin")
+                || mixinClassName.endsWith("SodiumLiquidFaceMixin")
                 || mixinClassName.endsWith("CustomSodiumBlockOcclusionMixin")) {
             //#if MC >= 1.21.1
             return io.github.halfmasa.xaerobinding.compat.RenderPipelineCompatibility.SUPPORTED_SODIUM_CHUNKS;

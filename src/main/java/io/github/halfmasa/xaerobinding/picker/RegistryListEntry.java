@@ -16,7 +16,11 @@ import net.minecraft.client.input.MouseButtonEvent;
 //#endif
 import com.mojang.blaze3d.platform.InputConstants;
 
-public final class RegistryListEntry extends WidgetStringListEditEntry {
+//#if MC >= 1.21.11
+public class RegistryListEntry extends WidgetStringListEditEntry {
+//#else
+//$$ public class RegistryListEntry extends WidgetStringListEditEntry implements PickerAction.Handler {
+//#endif
     private final Set<RegistryIndex.Kind> kinds;
     private final GuiStringListEdit screen;
     private String lastValue;
@@ -24,35 +28,44 @@ public final class RegistryListEntry extends WidgetStringListEditEntry {
     public RegistryListEntry(int x,int y,int width,int height,int index,boolean odd,String initial,String def,WidgetListStringListEdit parent,GuiStringListEdit screen,Set<RegistryIndex.Kind> kinds){
         super(x,y,width,height,index,odd,initial,def,parent);
         this.screen=screen;this.kinds=kinds;
-        //#if MC == 26.3
+        if (textField != null && kinds.contains(RegistryIndex.Kind.ENTITY))
+            //#if MC >= 1.21.11
+            textField.textField().setMaxLengthWrapper(Math.max(2048, initial.length()));
+            //#else
+            //$$ textField.getTextField().setMaxLengthWrapper(Math.max(2048, initial.length()));
+            //#endif
         if (!isDummy() && parent.getConfig() instanceof PickerEditList entries) {
             var toggle = new fi.dy.masa.malilib.gui.button.ButtonGeneric(x + width - 44, y + 2, 23, 18, "");
             updateToggle(toggle, entries.enabled(index));
-            addButton(toggle, (button, mouse) -> {
+            addButton(toggle, (IButtonActionListener) (button, mouse) -> {
                 entries.toggle(index);
                 updateToggle(toggle, entries.enabled(index));
                 parent.markConfigsModified();
             });
         }
-        //#endif
         addButton(new RegistryPickerButton(x + width - 18, y + 1, 16, 20),
                 (IButtonActionListener) (button, mouse) -> open());
     }
-    //#if MC == 26.3
-    private static void updateToggle(fi.dy.masa.malilib.gui.button.ButtonGeneric button, boolean enabled) {
+    static void updateToggle(fi.dy.masa.malilib.gui.button.ButtonGeneric button, boolean enabled) {
         button.setDisplayString((enabled ? "§a" : "§c") + net.minecraft.network.chat.Component.translatable(
                 enabled ? "halfmasa.picker.on" : "halfmasa.picker.off").getString());
         button.setHoverStrings(net.minecraft.network.chat.Component.translatable(
                 enabled ? "halfmasa.picker.disable" : "halfmasa.picker.enable").getString());
     }
 
+    //#if MC >= 1.21.11
     @Override protected void addListActionButton(int x, int y, ButtonType type) {
         if (!(parent.getConfig() instanceof PickerEditList entries)) {
             super.addListActionButton(x, y, type);
             return;
         }
+    //#else
+    //$$ @Override public boolean handlesPickerActions() { return parent.getConfig() instanceof PickerEditList; }
+    //$$ @Override public void pickerAction(int x, int y, PickerAction type) {
+    //$$     var entries = (PickerEditList) parent.getConfig();
+    //#endif
         var action = new fi.dy.masa.malilib.gui.button.ButtonGeneric(x, y, type.getIcon(), type.getDisplayName());
-        addButton(action, (button, mouse) -> {
+        addButton(action, (IButtonActionListener) (button, mouse) -> {
             PickerScrollMemory.applyHidden(screen, entries);
             parent.applyPendingModifications();
             switch (type) {
@@ -65,7 +78,6 @@ public final class RegistryListEntry extends WidgetStringListEditEntry {
             parent.refreshEntries();
         });
     }
-    //#endif
     @Override protected int addTextField(int x,int y,int resetX,int width,int height,String value){
         return super.addTextField(x+20,y,resetX-18,width-38,height,value);
     }
@@ -101,10 +113,12 @@ public final class RegistryListEntry extends WidgetStringListEditEntry {
         //#endif
         if(!value.equals(lastValue)){lastValue=value;lastIcon=RegistryIndex.first(value,kinds);}
         if(lastIcon!=null)ctx.renderItem(lastIcon.icon(),x+22,y+3);
-        //#if MC == 26.3
         if (parent.getConfig() instanceof PickerEditList entries && !entries.enabled(listIndex))
+            //#if MC >= 1.21.8
             fi.dy.masa.malilib.render.RenderUtils.drawRect(ctx, x + 20, y + 2, width - 180, 18, 0x78000000);
-        //#endif
+            //#else
+            //$$ ctx.fill(x+20,y+2,x+width-160,y+20,0x78000000);
+            //#endif
     }
     //#if MC >= 1.21.10
     @Override protected boolean onMouseClickedImpl(MouseButtonEvent click, boolean doubleClick)
@@ -140,7 +154,7 @@ public final class RegistryListEntry extends WidgetStringListEditEntry {
     //$$ void restoreValue(String value) { textField.getTextField().setValue(value); }
     //#endif
 
-    private void open()
+    protected void open()
     {
         var draft = PickerScrollMemory.remember(screen, parent);
         RegistryPickerScreen.openSingle(screen, kinds, entry -> {
