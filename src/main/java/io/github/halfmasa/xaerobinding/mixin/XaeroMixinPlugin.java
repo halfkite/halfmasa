@@ -14,6 +14,32 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName)
     {
+        //#if MC == 26.3
+        if (mixinClassName.contains(".mixin.Voxy") || mixinClassName.contains(".mixin.voxy."))
+        {
+            boolean supported = FabricLoader.getInstance().getModContainer("voxy")
+                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("0.2.20-beta"))
+                    .orElse(false);
+            if (!supported) return false;
+            boolean reese = mixinClassName.endsWith("ReeseSliderMixin");
+            if (reese && !FabricLoader.getInstance().isModLoaded("reeses-sodium-options")) return false;
+            if (reese || mixinClassName.endsWith("SodiumSliderMixin"))
+            {
+                // The two optional frontends can change independently of Voxy's storage API.
+                ClassNode row = readClass(targetClassName.replace('.', '/'));
+                if (row == null || row.fields.stream().noneMatch(f -> f.name.equals("option")
+                        && f.desc.equals("Lnet/caffeinemc/mods/sodium/client/config/structure/IntegerOption;"))) return false;
+                String prefix = reese ? "slider" : "getSlider";
+                String click = reese ? "controlMouseClicked" : "mouseClicked";
+                return row.methods.stream().anyMatch(m -> m.name.equals(prefix + "X") && m.desc.equals("()I"))
+                        && row.methods.stream().anyMatch(m -> m.name.equals(prefix + "Y") && m.desc.equals("()I"))
+                        && row.methods.stream().anyMatch(m -> m.name.equals("isMouseOverSlider") && m.desc.equals("(DD)Z"))
+                        && row.methods.stream().anyMatch(m -> m.name.equals(click)
+                                && m.desc.equals("(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z"));
+            }
+            return true;
+        }
+        //#endif
         // Advancements Fullscreen owns the same window, tab and widget geometry.
         // Keep the entire layout together: the other hooks rely on AdvancementViewport.
         if (mixinClassName.startsWith("io.github.halfmasa.xaerobinding.mixin.advancement.")) {

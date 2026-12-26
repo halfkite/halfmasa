@@ -18,6 +18,30 @@
     "DragonFightBossEventAccessor"
   ],
   "client": [
+    //#if MC == 26.3
+    "VoxyClientInstanceMixin",
+    "VoxyMapperMixin",
+    "VoxyImportTaskMixin",
+    "VoxyWorldImporterMixin",
+    "VoxyIngestJobMixin",
+    "VoxyIngestMixin",
+    "VoxySessionMixin",
+    "VoxyInstanceGuardMixin",
+    "voxy.PredictBossOverlayAccess",
+    "voxy.PredictClimate$Parameters",
+    "voxy.PredictClimate$Tree",
+    "voxy.PredictCommandMixin",
+    "voxy.PredictCaptureMixin",
+    "voxy.PredictMeshMixin",
+    "voxy.PredictRenderMixin",
+    "voxy.PredictRendererMixin",
+    "voxy.PredictNodesMixin",
+    "voxy.PredictWatchMixin",
+    "voxy.VoxyConfigPageMixin",
+    "voxy.VoxySubdivisionMixin",
+    "voxy.SodiumSliderMixin",
+    "voxy.ReeseSliderMixin",
+    //#endif
     //#if MC >= 1.21.1
     "guiopacity.ContainerPanelOpacityMixin",
     //#if MC < 1.21.3

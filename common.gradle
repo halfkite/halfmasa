@@ -29,6 +29,14 @@ repositories {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Voxy is optional. Its internal storage ABI is specific to this release.
+    if (project.name == '26.3') {
+        if (project.hasProperty('voxy_local_path')) {
+            compileOnly files(project.property('voxy_local_path'))
+        } else {
+            compileOnly("maven.modrinth:voxy:0.2.20-beta") { transitive = false }
+        }
+    }
     // Optional Tweakeroo API, client runtime installation is not mandatory.
     if (project.mcVersion >= 26_04_00) {
         compileOnly "maven.modrinth:t5wuYk45:AjxhQesT"

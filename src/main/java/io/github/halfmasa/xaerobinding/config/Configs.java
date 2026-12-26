@@ -1441,12 +1441,74 @@ public final class Configs implements IConfigHandler
             "jadeLargeBarrel", false, "").apply("halfmasa.config.extensions");
     //#endif
 
+    //#if MC == 26.3
+    public static final ConfigBooleanHotkeyed VOXY_EXTERNAL_STORAGE = new ConfigBooleanHotkeyed(
+            "voxyExternalStorage", false, "").apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_COMPACT_STORAGE = new ConfigBooleanHotkeyed(
+            "voxyCompactStorage", false, "").apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_SURFACE_ONLY = new ConfigBooleanHotkeyed(
+            "voxySurfaceOnly", false, "").apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_PROTECT_PERIMETERS = new ConfigBooleanHotkeyed(
+            "voxyProtectPerimeters", true, "").apply("halfmasa.config.extensions");
+    public static final ConfigInteger VOXY_CAVE_DEPTH = new ConfigInteger(
+            "voxyCaveDepth", 16, 0, 64, true).apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_PROTECT_BUILDS = new ConfigBooleanHotkeyed(
+            "voxyProtectBuilds", true, "").apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_PREDICTION = new ConfigBooleanHotkeyed(
+            "voxyPrediction", false, "").apply("halfmasa.config.extensions");
+    public static final ConfigOptionList VOXY_PREDICT_QUALITY = new ConfigOptionList(
+            "voxyPredictQuality", VoxyPredictQuality.BALANCED).apply("halfmasa.config.extensions");
+    public static final ConfigInteger VOXY_PREDICT_THREADS = new ConfigInteger(
+            "voxyPredictThreads", 0, 0, 16, true).apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_PREDICT_BAR = new ConfigBooleanHotkeyed(
+            "voxyPredictBar", true, "").apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_PREDICT_TREES = new ConfigBooleanHotkeyed(
+            "voxyPredictTrees", true, "").apply("halfmasa.config.extensions");
+    public static final ConfigInteger VOXY_PREDICT_DENSITY = new ConfigInteger(
+            "voxyPredictDensity", 100, 0, 200, true).apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_PREDICT_PROGRESS = new ConfigBooleanHotkeyed(
+            "voxyPredictProgress", true, "").apply("halfmasa.config.extensions");
+    public static final ConfigInteger VOXY_PREDICT_INTERVAL = new ConfigInteger(
+            "voxyPredictInterval", 30, 5, 600, true).apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_PREDICT_THROTTLE = new ConfigBooleanHotkeyed(
+            "voxyPredictThrottle", true, "").apply("halfmasa.config.extensions");
+    public static final ConfigBooleanHotkeyed VOXY_NUMERIC_INPUT = new ConfigBooleanHotkeyed(
+            "voxyNumericInput", false, "").apply("halfmasa.config.extensions");
+    public static final ActionHotkey VOXY_MOVE_CACHE = new ActionHotkey(
+            "voxyMoveCache", "").applyTranslationKey("halfmasa.config.extensions");
+    public static final ActionHotkey VOXY_DELETE_CACHE = new ActionHotkey(
+            "voxyDeleteCache", "").applyTranslationKey("halfmasa.config.extensions");
+    public static final ConfigBoolean VOXY_EXPANDED = new ConfigBoolean(
+            "voxyExpanded", false).apply("halfmasa.config.extensions");
+    public static final ConfigGroupHeader VOXY_GROUP = new ConfigGroupHeader(
+            "voxyGroup", "halfmasa.config.extensions", VOXY_EXPANDED);
+    private static final List<IConfigBase> VOXY_CHILDREN = List.of(VOXY_EXTERNAL_STORAGE,
+            VOXY_COMPACT_STORAGE, VOXY_SURFACE_ONLY, VOXY_PROTECT_PERIMETERS, VOXY_CAVE_DEPTH,
+            VOXY_PROTECT_BUILDS, VOXY_PREDICTION, VOXY_PREDICT_QUALITY, VOXY_PREDICT_THREADS,
+            VOXY_PREDICT_BAR, VOXY_PREDICT_TREES, VOXY_PREDICT_DENSITY,
+            VOXY_PREDICT_PROGRESS, VOXY_PREDICT_INTERVAL, VOXY_PREDICT_THROTTLE,
+            VOXY_NUMERIC_INPUT, VOXY_MOVE_CACHE, VOXY_DELETE_CACHE);
+
+    public static int voxyPredictStep()
+    {
+        return ((VoxyPredictQuality) VOXY_PREDICT_QUALITY.getOptionListValue()).step();
+    }
+
+    public static void setVoxyPredictStep(int step)
+    {
+        VOXY_PREDICT_QUALITY.setOptionListValue(VoxyPredictQuality.fromStep(step));
+    }
+    //#endif
+
     public static final List<IConfigBase> EXTENSIONS = Stream.of(
             //#if MC >= 1.21.1
             List.<IConfigBase>of(JADE_LARGE_BARREL),
             //#endif
             //#if MC >= 1.21.1
             List.<IConfigBase>of(MINIHUD_CONTAINER_PREVIEW_OPTIMIZATION, MINIHUD_PREVIEW_INDEPENDENT),
+            //#endif
+            //#if MC == 26.3
+            List.<IConfigBase>of(VOXY_GROUP, VOXY_EXPANDED), VOXY_CHILDREN,
             //#endif
             CONFLUX_MAP_CONFIGS,
             ITEM_MANAGER_RECIPE_HISTORY_CONFIGS
@@ -1765,6 +1827,12 @@ public final class Configs implements IConfigHandler
                     //#endif
                     //#if MC >= 1.21.1
                     MINIHUD_PREVIEW_INDEPENDENT,
+                    //#endif
+                    //#if MC == 26.3
+                    VOXY_EXTERNAL_STORAGE, VOXY_COMPACT_STORAGE, VOXY_SURFACE_ONLY, VOXY_PROTECT_PERIMETERS,
+                    VOXY_PROTECT_BUILDS, VOXY_PREDICTION, VOXY_PREDICT_BAR, VOXY_PREDICT_TREES,
+                    VOXY_PREDICT_PROGRESS, VOXY_PREDICT_THROTTLE,
+                    VOXY_NUMERIC_INPUT, VOXY_MOVE_CACHE, VOXY_DELETE_CACHE,
                     //#endif
                     //#if MC >= 1.21.1
                     BETTER_REGISTRY_PICKER,
@@ -2420,6 +2488,9 @@ public final class Configs implements IConfigHandler
 
     public static ConfigBoolean getExpansionConfig(IConfigBase config)
     {
+        //#if MC == 26.3
+        if (config == VOXY_GROUP) return VOXY_EXPANDED;
+        //#endif
         //#if MC >= 1.21.1
         if (config == FREE_CROSSHAIR) return FREE_CROSSHAIR_EXPANDED;
         if (config == AUTO_LOGGER_SUBSCRIPTION) return LOGGER_EXPANDED;
@@ -2520,6 +2591,9 @@ public final class Configs implements IConfigHandler
     public static boolean isExpandedChild(IConfigBase config)
     {
         return
+                //#if MC == 26.3
+                VOXY_CHILDREN.contains(config) ||
+                //#endif
                 //#if MC >= 1.21.1
                 FREE_CROSSHAIR_CHILDREN.contains(config) || LOGGER_CHILDREN.contains(config) ||
                 //#endif
@@ -2605,6 +2679,9 @@ public final class Configs implements IConfigHandler
 
     public static IConfigBase getExpansionParent(IConfigBase config)
     {
+        //#if MC == 26.3
+        if (VOXY_CHILDREN.contains(config)) return VOXY_GROUP;
+        //#endif
         //#if MC >= 1.21.1
         if (FREE_CROSSHAIR_CHILDREN.contains(config)) return FREE_CROSSHAIR;
         if (LOGGER_CHILDREN.contains(config)) return AUTO_LOGGER_SUBSCRIPTION;
@@ -2815,6 +2892,9 @@ public final class Configs implements IConfigHandler
                         config != ITEM_MANAGER_RECIPE_HISTORY_EXPANDED &&
                         config != PlantCenteringConfigs.CENTER_PLANT_MODELS_EXPANDED)
                 .filter(config -> config != CONFLUX_MAP_EXTENSIONS_EXPANDED && config != LITEMATICA_REFILL_EXPANDED && config != PRINTER_REFILL_EXPANDED)
+                //#if MC == 26.3
+                .filter(config -> config != VOXY_EXPANDED && (!VOXY_CHILDREN.contains(config) || VOXY_EXPANDED.getBooleanValue()))
+                //#endif
 
     //#if MC >= 1.21.1
                 .filter(config -> config != KEEP_CONFIG_POSITION_EXPANDED)
@@ -3104,6 +3184,9 @@ public final class Configs implements IConfigHandler
 
     private static boolean isGenericExpandedChildVisible(IConfigBase config)
     {
+        //#if MC == 26.3
+        if (VOXY_CHILDREN.contains(config)) return VOXY_EXPANDED.getBooleanValue();
+        //#endif
         //#if MC >= 1.21.1
         if (FREE_CROSSHAIR_CHILDREN.contains(config)) return FREE_CROSSHAIR_EXPANDED.getBooleanValue();
         if (LOGGER_CHILDREN.contains(config)) return LOGGER_EXPANDED.getBooleanValue();

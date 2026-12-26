@@ -257,6 +257,10 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
             return true;
         });
         registerTrigger(Configs.CLEAR_SERVER_ICON_CACHE, ServerIconCache::requestClear);
+        //#if MC == 26.3
+        registerTrigger(Configs.VOXY_MOVE_CACHE, () -> io.github.halfmasa.xaerobinding.feature.voxy.VoxyCacheActions.open(false));
+        registerTrigger(Configs.VOXY_DELETE_CACHE, () -> io.github.halfmasa.xaerobinding.feature.voxy.VoxyCacheActions.open(true));
+        //#endif
         registerTrigger(Configs.CYCLE_ITEM_MANAGER_RECIPE_HISTORY_POSITION, ItemManagerHistoryOverlay::cyclePosition);
         registerTrigger(Configs.CONFLUX_MAP_TEMPORARY_WAYPOINT, ConfluxMapTemporaryWaypoint::placeAtPlayer);
         //#if MC >= 1.21.1
@@ -420,6 +424,12 @@ final class XaeroWorldBindingInit implements IInitializationHandler, IKeybindPro
         TickHandler.getInstance().registerClientTickHandler(ItemSearchHistoryService.getInstance());
         TickHandler.getInstance().registerClientTickHandler(VoidTrading.getInstance());
         TickHandler.getInstance().registerClientTickHandler(WorldBindingStore.getInstance());
+        //#if MC == 26.3
+        if (FabricLoader.getInstance().getModContainer("voxy")
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("0.2.20-beta")).orElse(false))
+            TickHandler.getInstance().registerClientTickHandler(client ->
+                    io.github.halfmasa.xaerobinding.feature.voxy.predict.PredictionService.tick());
+        //#endif
     }
 
     @Override
