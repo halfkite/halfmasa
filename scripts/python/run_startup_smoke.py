@@ -132,6 +132,21 @@ public abstract class ClientSmokeMixin {
      Object key=binding.getClass().getMethod("getKeybind").invoke(binding);
      if(!((java.util.List<?>)key.getClass().getMethod("getKeys").invoke(key)).isEmpty()) throw new AssertionError("new hold binding is not unbound: "+name);
     }
+    Object previewLoader=Class.forName("net.fabricmc.loader.api.FabricLoader").getMethod("getInstance").invoke(null);
+    Method loadedMod=previewLoader.getClass().getMethod("isModLoaded",String.class);
+    boolean hasLitematica=(boolean)loadedMod.invoke(previewLoader,"litematica");
+    if(hasLitematica || (boolean)loadedMod.invoke(previewLoader,"minihud")) {
+     Class<?> grid=Class.forName("fi.dy.masa.malilib.render.InventoryOverlay");
+     if(java.util.Arrays.stream(grid.getDeclaredMethods()).noneMatch(m->m.getName().contains("isolateGridItem")))
+      throw new AssertionError("container preview copy hook missing");
+    }
+    if(hasLitematica) {
+     Class<?> hover=Class.forName("fi.dy.masa.litematica.render.OverlayRenderer");
+     Class<?> inventory=Class.forName("fi.dy.masa.litematica.util.InventoryUtils");
+     if(java.util.Arrays.stream(hover.getDeclaredMethods()).noneMatch(m->m.getName().contains("hoverPreview")) ||
+        java.util.Arrays.stream(inventory.getDeclaredMethods()).noneMatch(m->m.getName().contains("previewTarget")))
+      throw new AssertionError("Litematica container preview hooks missing");
+    }
     org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
     System.out.println("HALFMASA_SMOKE PORTED_FEATURES_PASS");
     if(java.util.Arrays.stream(configs.getFields()).anyMatch(field -> field.getName().equals("ITEM_DESPAWN_TIMER"))) {

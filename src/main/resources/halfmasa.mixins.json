@@ -121,6 +121,8 @@
     "MiniHudPreviewOverlayMixin",
     "MiniHudPreviewLifecycleMixin",
     "MiniHudPreviewSyncMixin",
+    "LitematicaPreviewScopeMixin",
+    "LitematicaPreviewInventoryMixin",
     "InvisibleBlockMarkerMixin",
     "BlockMarkerStateMixin",
     "BlockMarkerVisibilityMixin",

@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.11.1 · 2026-12-28
+
+- 容器预览优化支持所有构建版本的投影方块信息快捷键（默认按住 I），无需安装 MiniHUD。
+- 修复新版 MaLiLib 的容器和潜影盒预览兼容性问题，以及 26.3 新版 Fabric API 的网络注册问题。
+
+[GitHub 双语更新日志 / Bilingual release notes](docs/release_1.11.1.md)
+
 ## 1.10.4 · 2026-12-22
 
 - 恢复 OMMC（Unofficial）等模组的 MagicLib 动作快捷键在 Masa 收藏中的触发按钮。

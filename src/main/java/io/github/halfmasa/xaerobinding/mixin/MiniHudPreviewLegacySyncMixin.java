@@ -21,7 +21,8 @@ public interface MiniHudPreviewLegacySyncMixin
     }, at = @At("RETURN"))
     default void halfmasa$receivedPreviewData(CallbackInfoReturnable<?> ci)
     {
-        if (this.getClass().getName().startsWith("fi.dy.masa.minihud.")) PreviewCache.receivedData();
+        String owner = this.getClass().getName();
+        if (owner.startsWith("fi.dy.masa.minihud.") || owner.startsWith("fi.dy.masa.litematica.")) PreviewCache.receivedData();
     }
 }
 //#endif

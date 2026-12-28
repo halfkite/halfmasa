@@ -9,14 +9,14 @@ public final class FabricPlayCompat
 {
     private FabricPlayCompat() {}
 
-    /** The public registry exposes registration only. Fabric 26.4 looks up codecs by identifier. */
+    /** Both 26.3 registry generations support Identifier, but newer ones removed get(Type). */
     public static boolean hasCodec(PayloadTypeRegistry<?> registry, CustomPacketPayload.Type<?> type)
             throws ReflectiveOperationException
     {
-        //#if MC >= 26.4
-        //$$ return registry.getClass().getMethod("get", net.minecraft.resources.Identifier.class).invoke(registry, type.id()) != null;
+        //#if MC >= 26.3
+        return registry.getClass().getMethod("get", net.minecraft.resources.Identifier.class).invoke(registry, type.id()) != null;
         //#else
-        return registry.getClass().getMethod("get", CustomPacketPayload.Type.class).invoke(registry, type) != null;
+        //$$ return registry.getClass().getMethod("get", CustomPacketPayload.Type.class).invoke(registry, type) != null;
         //#endif
     }
 

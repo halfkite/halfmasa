@@ -37,13 +37,17 @@ public abstract class MiniHudPreviewRenderMixin
         return PreviewCache.inventory(items, () -> original.call(items));
     }
 
-    //#if MC >= 26.1
+    // 1.21.11 MaLiLib switched from vanilla NBT to CompoundData within the 0.27 series.
+    //#if MC == 1.21.11
+    //$$ @org.spongepowered.asm.mixin.injection.Group(name = "halfmasaBlockData", min = 1, max = 1)
+    //#endif
     @WrapOperation(method = "renderShulkerBoxPreview", at = @At(value = "INVOKE", desc = @Desc(owner = fi.dy.masa.malilib.util.InventoryUtils.class, value = "getStoredBlockEntityDataTag", args = {ItemStack.class}, ret = CompoundData.class)))
     private static CompoundData halfmasa$blockData(ItemStack stack, Operation<CompoundData> original)
     {
         return PreviewCache.blockData(stack, () -> original.call(stack));
     }
-    //#else
+    //#if MC == 1.21.11
+    //$$ @org.spongepowered.asm.mixin.injection.Group(name = "halfmasaBlockData", min = 1, max = 1)
     //$$ @WrapOperation(method = "renderShulkerBoxPreview", at = @At(value = "INVOKE", desc = @Desc(owner = fi.dy.masa.malilib.util.InventoryUtils.class, value = "getStoredBlockEntityNbt", args = {ItemStack.class}, ret = CompoundTag.class)))
     //$$ private static CompoundTag halfmasa$blockTag(ItemStack stack, Operation<CompoundTag> original)
     //$$ {

@@ -88,6 +88,17 @@ public final class XaeroMixinPlugin implements IMixinConfigPlugin
         {
             return FabricLoader.getInstance().isModLoaded("tweakeroo");
         }
+        if (mixinClassName.contains("LitematicaPreview"))
+            return FabricLoader.getInstance().isModLoaded("litematica");
+        // These hooks target MaLiLib or Minecraft and are shared by both preview renderers.
+        if (mixinClassName.endsWith("MiniHudPreviewLifecycleMixin") ||
+                mixinClassName.endsWith("MiniHudPreviewWorldInventoryMixin") ||
+                mixinClassName.endsWith("MiniHudPreviewLegacyWorldInventoryMixin") ||
+                mixinClassName.endsWith("MiniHudPreviewDrawMixin") ||
+                mixinClassName.endsWith("MiniHudPreviewLegacyDrawMixin") ||
+                mixinClassName.endsWith("MiniHudPreviewSyncMixin") ||
+                mixinClassName.endsWith("MiniHudPreviewLegacySyncMixin"))
+            return FabricLoader.getInstance().isModLoaded("minihud") || FabricLoader.getInstance().isModLoaded("litematica");
         if (mixinClassName.contains("MiniHudPreview"))
         {
             //#if MC >= 1.21.1

@@ -15,7 +15,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Desc;
 
-// MaLiLib 0.31 delegates the container grid and its ItemStack.copy() to renderItemStacks.
+// Updated MaLiLib releases backported the grid split, retaining the mouse coordinates.
+//#if MC < 26.4
+@Desc(id = "itemGrid", value = "renderItemStacks", args = {GuiContext.class, Container.class, int.class, int.class, int.class, int.class, int.class, Set.class, double.class, double.class})
+//#endif
 //#if MC >= 26.4
 //$$ @Desc(id = "grid", value = "renderItemStacks", args = {GuiContext.class, Container.class, int.class, int.class, int.class, int.class, int.class, Set.class})
 //#else
@@ -44,7 +47,21 @@ public abstract class MiniHudPreviewDrawMixin
         finally { PreviewCache.swapDrawingStack(previous); }
     }
 
-    @WrapOperation(method = "@Desc(grid)",
+    //#if MC < 26.4
+    // Direct callers of the new overload also need their drawing state restored.
+    @WrapMethod(method = "@Desc(itemGrid)", require = 0)
+    private static void halfmasa$itemGridScope(GuiContext ctx, Container inventory, int x, int y,
+            int columns, int start, int max, Set<Integer> disabled, double mouseX, double mouseY, Operation<Void> original)
+    {
+        ItemStack previous = PreviewCache.swapDrawingStack(null);
+        try { original.call(ctx, inventory, x, y, columns, start, max, disabled, mouseX, mouseY); }
+        finally { PreviewCache.swapDrawingStack(previous); }
+    }
+
+    @WrapOperation(method = {"@Desc(grid)", "@Desc(itemGrid)"}, require = 1, allow = 1,
+    //#else
+    //$$ @WrapOperation(method = "@Desc(grid)",
+    //#endif
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;copy()Lnet/minecraft/world/item/ItemStack;", remap = true, ordinal = 0))
     private static ItemStack halfmasa$isolateGridItem(ItemStack stack, Operation<ItemStack> original)
     {
