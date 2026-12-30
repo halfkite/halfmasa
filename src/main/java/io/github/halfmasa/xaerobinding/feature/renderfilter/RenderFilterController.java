@@ -232,8 +232,8 @@ public final class RenderFilterController implements IClientTickHandler {
         var rules = effectiveBlocks;
         if (rules.active() && !fluid.isEmpty()) {
             var block = fluid.createLegacyBlock().getBlock();
-            if ((block == net.minecraft.world.level.block.Blocks.WATER || block == net.minecraft.world.level.block.Blocks.LAVA)
-                    && rules.values().contains(block)) return !rules.inverse();
+            // An inverse list decides both included and excluded fluids, including hide-all.
+            if (rules.inverse() || rules.values().contains(block)) return rules.hides(block);
         }
         return Configs.DISABLE_FLUID_RENDERING.getBooleanValue()
                 || (Configs.DISABLE_NON_SOURCE_FLUID_RENDERING.getBooleanValue() && !fluid.isSource());

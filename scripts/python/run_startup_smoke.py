@@ -84,6 +84,18 @@ public abstract class ClientSmokeMixin {
      if(configs.getMethod("getExpansionParent",configBase).invoke(null,addKey)!=configs.getField("CUSTOM_ENTITY_RENDER_DISABLE").get(null))
       throw new AssertionError("missing quick pick");
      Class<?> selector=Class.forName(pkg+"feature.EntityEntry");
+     // Check actual startup state before the first edit can trigger a list callback.
+     Class<?> feedingType=Class.forName(pkg+"feature.RangeFeedingService");
+     Field feedingList=feedingType.getDeclaredField("whitelist");
+     Field aggregationList=Class.forName(pkg+"feature.EntityRenderAggregation").getDeclaredField("allowedTypes");
+     feedingList.setAccessible(true);
+     aggregationList.setAccessible(true);
+     Method empty=Class.forName(pkg+"feature.EntityEntry$Index").getMethod("isEmpty");
+     if((boolean)empty.invoke(feedingList.get(feedingType.getMethod("getInstance").invoke(null))))
+      throw new AssertionError("feeding whitelist was not indexed at startup");
+     if((boolean)empty.invoke(aggregationList.get(null)))
+      throw new AssertionError("aggregation whitelist was not indexed at startup");
+     System.out.println("HALFMASA_SMOKE ENTITY_LISTS_PASS");
      Method parse=selector.getMethod("parse",String.class);
      Object blue=parse.invoke(null,"minecraft:axolotl{Variant:4}");
      if(blue==null || !(boolean)selector.getMethod("sameSelector",String.class).invoke(blue,"axolotl{ Variant: 4 }")
@@ -447,9 +459,12 @@ def main():
     (game / "options.txt").write_text("onboardAccessibility:false\nfullscreen:false\nmaxFps:60\nrenderDistance:2\nsoundCategory_master:0.0\n", encoding="utf-8")
     # Exercise migration and custom IME settings with the master switch disabled.
     (config_dir / "halfmasa.json").write_text(json.dumps({"ConfigVersion": 46,
-        "Ported": {"contingameIme": {"enabled": False, "hotkey": {"keys": ""}},
+        "Ported": {"screenshotToClipboard": {"enabled": True, "hotkey": {"keys": ""}},
+                   "contingameIme": {"enabled": False, "hotkey": {"keys": ""}},
                    "imeRenderStyle": "mod", "imeHideVanillaPreedit": True, "imeStatusIndicator": True},
-        "Disabled": {"entityAggregationThreshold": 10, "entityAggregationRadius": 2.0,
+        "Client": {"rangeFeedingWhitelist": ["minecraft:cow"]},
+        "Disabled": {"entityAggregationWhitelist": ["minecraft:sheep"],
+                     "entityAggregationThreshold": 10, "entityAggregationRadius": 2.0,
                      "entityAggregationScanInterval": 7, "entityAggregationLabelPosition": "side",
                      "entityAggregationListMode": "blacklist", "entityAggregationBlacklist": ["minecraft:item"]}}, indent=2), encoding="utf-8")
     env = os.environ.copy()
@@ -489,8 +504,14 @@ def main():
                       and values.get("itemAggregationListMode") == "whitelist")
     input_mixins_pass = "HALFMASA_SMOKE INPUT_MIXINS_PASS" in log
     despawn_pass = "HALFMASA_SMOKE DESPAWN_MIXINS_AND_CONFIG_PASS" in log
-    ported_features_pass = "HALFMASA_SMOKE PORTED_FEATURES_PASS" in log
-    passed = code == 0 and marker_pass and not timed_out and not errors and migration_pass and native_toggle_pass and input_mixins_pass and despawn_pass and ported_features_pass
+    ported = migrated.get("Ported", {})
+    entity_lists_pass = ("HALFMASA_SMOKE ENTITY_LISTS_PASS" in log
+                         and migrated.get("Client", {}).get("rangeFeedingWhitelist") == ["minecraft:cow"]
+                         and values.get("entityAggregationWhitelist") == ["minecraft:sheep"])
+    ported_features_pass = ("HALFMASA_SMOKE PORTED_FEATURES_PASS" in log
+                            and ported.get("screenshotToClipboard", {}).get("enabled") is True
+                            and "customSavesPaths" in ported and "activeCustomSavesPath" in ported)
+    passed = code == 0 and marker_pass and not timed_out and not errors and migration_pass and native_toggle_pass and input_mixins_pass and despawn_pass and ported_features_pass and entity_lists_pass
     report = {"game_version": args.version, "started_at": now.isoformat(timespec="seconds"),
               "launch_mode": "production" if args.artifact else "development", "artifact": str(args.artifact) if args.artifact else None,
               "extra_mods": [str(path.resolve()) for path in args.extra_mod],
@@ -499,6 +520,7 @@ def main():
               "config_and_ime_pass": "HALFMASA_SMOKE CONFIG_AND_IME_PASS" in log,
               "input_mixins_pass": input_mixins_pass,
               "ported_features_pass": ported_features_pass,
+              "entity_lists_pass": entity_lists_pass,
               "clipboard_initialization_disabled": args.disable_clipboard_init,
               "despawn_mixins_and_config_pass": despawn_pass,
               "migration_pass": migration_pass, "native_toggle_pass": native_toggle_pass,

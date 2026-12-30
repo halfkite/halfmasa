@@ -1931,6 +1931,9 @@ public final class Configs implements IConfigHandler
             configLoaded = true;
             io.github.halfmasa.xaerobinding.feature.ConfigRenderingRefresh.onConfigLoaded();
             //#if MC >= 1.21.1
+            // Some MaLiLib versions deserialize string lists without invoking their callbacks.
+            io.github.halfmasa.xaerobinding.feature.EntityRenderAggregation.reloadEntityLists();
+            io.github.halfmasa.xaerobinding.feature.RangeFeedingService.getInstance().reloadLists();
             io.github.halfmasa.xaerobinding.feature.EntityRenderDisableService.reload();
             //#endif
             //#if MC >= 1.21.1

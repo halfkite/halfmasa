@@ -45,6 +45,18 @@ public final class EntityRenderDisableService
         //$$ return Configs.ENTITY_RENDER_DISABLE_MODE.getOptionListValue() != EntityRenderDisableMode.WHITELIST || !rules.whitelist.isEmpty();
         //#endif
     }
+    // List reloads replace the index, so identity also captures edits within a mode.
+    static Object activeFilterKey()
+    {
+        if (!isFiltering()) return null;
+        return switch ((EntityRenderDisableMode) Configs.ENTITY_RENDER_DISABLE_MODE.getOptionListValue())
+        {
+            case BLACKLIST -> rules.blacklist;
+            case WHITELIST -> rules.whitelist;
+            case NONE -> EntityRenderDisableMode.NONE;
+        };
+    }
+
     public static boolean shouldHide(Entity entity)
     {
         if (entity == null || !isFiltering()) return false;

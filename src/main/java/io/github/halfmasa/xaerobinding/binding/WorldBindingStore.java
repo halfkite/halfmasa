@@ -8,8 +8,6 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.function.Function;
 
 import com.google.gson.Gson;
@@ -27,11 +25,8 @@ public final class WorldBindingStore implements IClientTickHandler
     public static final String FILE_NAME = "xaero-world-binding.json";
     private static final String LEGACY_FILE_NAME = ".halfmasa-xaero-binding.json";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Map<Path, BindingFile> CACHE = new HashMap<>();
     private static final WorldBindingStore INSTANCE = new WorldBindingStore();
-    private static String pendingMinimapRootId;
-    private static String pendingWorldMapRootId;
-    private static Path activeWorldRoot;
+    private static WorldSession session;
 
     private WorldBindingStore()
     {
@@ -44,14 +39,12 @@ public final class WorldBindingStore implements IClientTickHandler
 
     public static String resolveMinimapRoot(String original)
     {
-        rememberMinimapRoot(original);
         return resolve(original, file -> firstNonBlank(file.minimapRootId, file.worldMapRootId),
                 (file, value) -> file.minimapRootId = value);
     }
 
     public static String resolveWorldMapRoot(String original)
     {
-        rememberWorldMapRoot(original);
         return resolve(original, file -> firstNonBlank(file.worldMapRootId, file.minimapRootId),
                 (file, value) -> file.worldMapRootId = value);
     }
@@ -64,26 +57,20 @@ public final class WorldBindingStore implements IClientTickHandler
 
     public static synchronized void ensureCurrentWorldBinding()
     {
-        if (!Configs.ENABLE_WORLD_BINDING.getBooleanValue())
+        WorldSession current = currentSession();
+        if (current == null || !Configs.ENABLE_WORLD_BINDING.getBooleanValue())
         {
-            activeWorldRoot = null;
             return;
         }
 
-        Path worldRoot = getSingleplayerWorldRoot();
-        if (worldRoot == null)
-        {
-            activeWorldRoot = null;
-            return;
-        }
-
+        Path worldRoot = current.root;
         try
         {
-            BindingFile binding = CACHE.computeIfAbsent(worldRoot, WorldBindingStore::readUnchecked);
+            BindingFile binding = current.binding();
             boolean changed = false;
             if (binding.minimapRootId == null || binding.minimapRootId.isBlank())
             {
-                String minimapId = firstNonBlank(binding.worldMapRootId, pendingMinimapRootId);
+                String minimapId = firstNonBlank(binding.worldMapRootId, current.pending.minimapRootId);
                 if (minimapId != null)
                 {
                     binding.minimapRootId = minimapId;
@@ -92,7 +79,7 @@ public final class WorldBindingStore implements IClientTickHandler
             }
             if (binding.worldMapRootId == null || binding.worldMapRootId.isBlank())
             {
-                String worldMapId = firstNonBlank(binding.minimapRootId, pendingWorldMapRootId);
+                String worldMapId = firstNonBlank(binding.minimapRootId, current.pending.worldMapRootId);
                 if (worldMapId != null)
                 {
                     binding.worldMapRootId = worldMapId;
@@ -104,14 +91,15 @@ public final class WorldBindingStore implements IClientTickHandler
                 save(worldRoot, binding);
             }
             Path file = bindingFile(worldRoot);
-            if (Files.exists(file) && !worldRoot.equals(activeWorldRoot))
+            if (!current.logged && Files.exists(file))
             {
-                activeWorldRoot = worldRoot;
+                current.logged = true;
                 XaeroWorldBinding.LOGGER.info("Singleplayer Xaero binding file: {}", file);
             }
         }
         catch (RuntimeException | IOException exception)
         {
+            current.binding = null;
             XaeroWorldBinding.LOGGER.error("Failed to initialize {} in {}", FILE_NAME, worldRoot, exception);
         }
     }
@@ -121,20 +109,23 @@ public final class WorldBindingStore implements IClientTickHandler
             Function<BindingFile, String> getter,
             BindingSetter setter)
     {
+        WorldSession current = currentSession();
+        if (current == null || original == null || original.isBlank())
+        {
+            return original;
+        }
+
+        // Allow enabling binding mid-session without reusing callbacks from another save.
+        setter.set(current.pending, original);
         if (!Configs.ENABLE_WORLD_BINDING.getBooleanValue())
         {
             return original;
         }
 
-        Path worldRoot = getSingleplayerWorldRoot();
-        if (worldRoot == null || original == null || original.isBlank())
-        {
-            return original;
-        }
-
+        Path worldRoot = current.root;
         try
         {
-            BindingFile binding = CACHE.computeIfAbsent(worldRoot, WorldBindingStore::readUnchecked);
+            BindingFile binding = current.binding();
             String stored = getter.apply(binding);
             if (stored != null && !stored.isBlank())
             {
@@ -147,24 +138,48 @@ public final class WorldBindingStore implements IClientTickHandler
         }
         catch (RuntimeException | IOException exception)
         {
+            current.binding = null;
             XaeroWorldBinding.LOGGER.error("Failed to read or write {} in {}", FILE_NAME, worldRoot, exception);
             return original;
         }
     }
 
-    private static synchronized void rememberMinimapRoot(String original)
+    private static WorldSession currentSession()
     {
-        if (original != null && !original.isBlank())
+        IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
+        Path root = getSingleplayerWorldRoot();
+        if (server == null || root == null)
         {
-            pendingMinimapRootId = original;
+            session = null;
         }
+        else if (session == null || session.server != server || !session.root.equals(root))
+        {
+            session = new WorldSession(server, root);
+        }
+        return session;
     }
 
-    private static synchronized void rememberWorldMapRoot(String original)
+    private static final class WorldSession
     {
-        if (original != null && !original.isBlank())
+        final IntegratedServer server;
+        final Path root;
+        final BindingFile pending = new BindingFile();
+        BindingFile binding;
+        boolean logged;
+
+        WorldSession(IntegratedServer server, Path root)
         {
-            pendingWorldMapRootId = original;
+            this.server = server;
+            this.root = root;
+        }
+
+        BindingFile binding()
+        {
+            if (binding == null)
+            {
+                binding = readUnchecked(root);
+            }
+            return binding;
         }
     }
 

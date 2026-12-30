@@ -232,10 +232,17 @@ public class AggregationCheck {
    var visible=new ArrayList<Entity>();aggregation.filterForRendering(entities).forEach(visible::add);
    check(visible.equals(List.of(a,c)),"custom filtering is skipped when aggregation is disabled");
    Configs.ENTITY_RENDER_AGGREGATION.flag=true;Configs.ENTITY_AGGREGATION_THRESHOLD.number=3;rebuild(entities);
-   EntityRenderDisableService.hidden=Set.of(a.getId());visible.clear();aggregation.filterForRendering(entities).forEach(visible::add);
-   check(visible.isEmpty(),"an aggregation representative bypasses the custom rendering filter");
-   EntityRenderDisableService.active=false;visible.clear();aggregation.filterForRendering(entities).forEach(visible::add);
+   visible.clear();aggregation.filterForRendering(entities).forEach(visible::add);
+   check(visible.equals(List.of(a,c)),"hidden entities must not count towards the threshold");
+   EntityRenderDisableService.active=false;aggregation.onClientTick(Minecraft.getInstance());awaitJobs();
+   visible.clear();aggregation.filterForRendering(entities).forEach(visible::add);
    check(visible.equals(List.of(a)),"disabling custom filtering does not restore the aggregation representative");
+   EntityRenderDisableService.active=true;EntityRenderDisableService.hidden=Set.of(a.getId());
+   aggregation.beginRenderFrame();visible.clear();aggregation.filterForRendering(entities).forEach(visible::add);
+   check(visible.equals(List.of(b)),"hidden representative must be replaced before the next scan");
+   aggregation.onClientTick(Minecraft.getInstance());awaitJobs();
+   visible.clear();aggregation.filterForRendering(entities).forEach(visible::add);
+   check(visible.equals(List.of(b,c)),"filter changes must invalidate the old group");
   }
   case "anchor_removed" -> {
    Configs.ENTITY_RENDER_AGGREGATION.flag=true;Configs.ENTITY_AGGREGATION_THRESHOLD.number=3;
@@ -286,7 +293,7 @@ public class AggregationCheck {
 '''
 
 STUBS = {
- "io/github/halfmasa/xaerobinding/feature/EntityRenderDisableService.java": "package io.github.halfmasa.xaerobinding.feature;import java.util.Set;import net.minecraft.world.entity.Entity;public class EntityRenderDisableService {public static boolean active;public static Set<Integer> hidden=Set.of();public static boolean isFiltering(){return active;}public static boolean shouldHide(Entity entity){return active&&hidden.contains(entity.getId());}}",
+ "io/github/halfmasa/xaerobinding/feature/EntityRenderDisableService.java": "package io.github.halfmasa.xaerobinding.feature;import java.util.Set;import net.minecraft.world.entity.Entity;public class EntityRenderDisableService {public static boolean active;public static Set<Integer> hidden=Set.of();public static boolean isFiltering(){return active;}public static Object activeFilterKey(){return active?hidden:null;}public static boolean shouldHide(Entity entity){return active&&hidden.contains(entity.getId());}}",
  "io/github/halfmasa/xaerobinding/config/Configs.java": '''package io.github.halfmasa.xaerobinding.config; import java.util.*;public class Configs {
  public static final Value ITEM_AGGREGATION_MERGE_DAMAGE=new Value(),ITEM_AGGREGATION_MERGE_ENCHANTMENTS=new Value(),ITEM_AGGREGATION_MERGE_MIXED_ENCHANTMENTS=new Value();
  public static class Value {public boolean flag;public int number=10;public double decimal=1;public Object option=EntityAggregationListMode.NONE;public List<String> strings=List.of();public boolean getBooleanValue(){return flag;}public int getIntegerValue(){return number;}public double getDoubleValue(){return decimal;}public Object getOptionListValue(){return option;}public List<String> getStrings(){return strings;}}
@@ -298,7 +305,17 @@ STUBS = {
  "io/github/halfmasa/xaerobinding/config/AggregationCountDisplayMode.java": "package io.github.halfmasa.xaerobinding.config;public enum AggregationCountDisplayMode {ALWAYS,TARGETED,HIDDEN}",
  "fi/dy/masa/malilib/config/IConfigOptionListEntry.java": "package fi.dy.masa.malilib.config;public interface IConfigOptionListEntry {String getStringValue();String getDisplayName();IConfigOptionListEntry cycle(boolean forward);IConfigOptionListEntry fromString(String value);}",
  "fi/dy/masa/malilib/util/StringUtils.java": "package fi.dy.masa.malilib.util;public class StringUtils {public static String translate(String key){return key;}}",
- "io/github/halfmasa/xaerobinding/XaeroWorldBinding.java": "package io.github.halfmasa.xaerobinding;public class XaeroWorldBinding {public static final Log LOGGER=new Log();public static class Log {public void warn(String message,Throwable error){throw new AssertionError(message,error);}}}",
+ "io/github/halfmasa/xaerobinding/XaeroWorldBinding.java": "package io.github.halfmasa.xaerobinding;public class XaeroWorldBinding {public static final Log LOGGER=new Log();public static class Log {public void warn(String message,Throwable error){throw new AssertionError(message,error);}public void warn(String message,Object value){throw new AssertionError(message+value);}}}",
+ "io/github/halfmasa/xaerobinding/feature/EntityEntry.java": """package io.github.halfmasa.xaerobinding.feature;
+ import java.util.*;
+ import net.minecraft.core.registries.BuiltInRegistries;
+ import net.minecraft.world.entity.Entity;
+ public class EntityEntry {
+  public record Index<T>(Set<String> ids){
+   public boolean contains(Entity e){return ids.contains(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()));}
+  }
+  public static Index<Boolean> compile(List<String> ids, Set<String> invalid){return new Index<>(Set.copyOf(ids));}
+ }""",
  "net/fabricmc/loader/api/FabricLoader.java": "package net.fabricmc.loader.api;public class FabricLoader {public static FabricLoader getInstance(){return new FabricLoader();}public boolean isModLoaded(String id){return false;}}",
  "fi/dy/masa/malilib/config/options/ConfigBooleanHotkeyed.java": "package fi.dy.masa.malilib.config.options;public class ConfigBooleanHotkeyed {public boolean getBooleanValue(){return false;}}",
  "fi/dy/masa/malilib/interfaces/IClientTickHandler.java": "package fi.dy.masa.malilib.interfaces;import net.minecraft.client.Minecraft;public interface IClientTickHandler {void onClientTick(Minecraft client);}",

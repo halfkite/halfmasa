@@ -86,6 +86,7 @@ public final class EntityRenderAggregation implements IClientTickHandler
     });
     private final ScanChannel entityScan = new ScanChannel();
     private final ScanChannel itemScan = new ScanChannel();
+    private Object activeFilterKey;
     private final Map<Integer, Double> previousLabelOffsets = new HashMap<>();
     //#if MC >= 1.21.10
     private final Map<EntityRenderState, Integer> frameLabels = new IdentityHashMap<>();
@@ -128,9 +129,17 @@ public final class EntityRenderAggregation implements IClientTickHandler
             return;
         }
 
-        if (this.trackedLevel != client.level)
+        //#if MC >= 1.21.1
+        Object filterKey = EntityRenderDisableService.activeFilterKey();
+        if (this.trackedLevel != client.level || this.activeFilterKey != filterKey)
+        //#else
+        //$$ if (this.trackedLevel != client.level)
+        //#endif
         {
             clear();
+            //#if MC >= 1.21.1
+            this.activeFilterKey = filterKey;
+            //#endif
             this.trackedLevel = client.level;
             this.lastRebuildTick = Long.MIN_VALUE;
         }
@@ -167,12 +176,12 @@ public final class EntityRenderAggregation implements IClientTickHandler
             // visibility hook a renderer uses. Recover immediately if it leaves.
             Entity representative = this.trackedLevel == null ? null
                     : this.trackedLevel.getEntity(group.representativeId);
-            if (representative == null || representative.isRemoved())
+            if (!canRepresent(representative))
             {
                 group.representativeId = group.memberIds.stream().sorted()
                         .filter(id -> {
                             Entity member = this.trackedLevel == null ? null : this.trackedLevel.getEntity(id);
-                            return member != null && !member.isRemoved();
+                            return canRepresent(member);
                         }).findFirst().orElse(-1);
             }
         }
@@ -187,6 +196,16 @@ public final class EntityRenderAggregation implements IClientTickHandler
         //#endif
         //#if MC >= 1.21.1 && MC < 1.21.10
         //$$ layoutLegacyLabels();
+        //#endif
+    }
+
+    private static boolean canRepresent(Entity entity)
+    {
+        if (entity == null || entity.isRemoved()) return false;
+        //#if MC >= 1.21.1
+        return !EntityRenderDisableService.shouldHide(entity);
+        //#else
+        //$$ return true;
         //#endif
     }
 
@@ -609,7 +628,7 @@ public final class EntityRenderAggregation implements IClientTickHandler
         Map<EnchantmentSet, Integer> enchantmentIds = new HashMap<>();
         for (Entity entity : level.entitiesForRendering())
         {
-            if (item != (entity instanceof ItemEntity)) continue;
+            if (item != (entity instanceof ItemEntity) || !canRepresent(entity)) continue;
             Candidate candidate = candidateFor(entity);
             if (candidate == null || candidate.item() != item) continue;
             int keyId = keyIds.computeIfAbsent(candidate.key(), ignored -> keyIds.size());

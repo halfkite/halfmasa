@@ -81,7 +81,6 @@ public final class WaypointBundleService
             dimension.worldPath = world.getFullPath().toString();
             dimension.localWorldKey = world.getLocalWorldKey().toString();
             dimension.dimensionName = world.getContainer().getSubName();
-            dimension.containerName = containerName(world);
             String onlySet = scope == ExportScope.CURRENT_SET ? world.getCurrentWaypointSetId() : null;
             if (scope == ExportScope.CURRENT_SET && (onlySet == null || onlySet.isBlank()))
             {
@@ -149,7 +148,6 @@ public final class WaypointBundleService
         for (PreparedDimension dimension : prepared)
         {
             MinimapWorld world = findOrCreateWorld(root, currentWorld.getContainer(), dimension);
-            applyDimensionNames(root, dimension);
             changedWorlds.add(world);
             for (PreparedSet preparedSet : dimension.sets())
             {
@@ -214,7 +212,7 @@ public final class WaypointBundleService
 
     private static PreparedDimension prepareDimension(DimensionData dimension) throws IOException
     {
-        if (dimension == null || dimension.node == null || dimension.node.isBlank() || dimension.sets == null)
+        if (dimension == null || !validNode(dimension.node) || dimension.sets == null)
         {
             throw new IOException("halfmasa.error.waypoint_bundle_invalid");
         }
@@ -265,146 +263,101 @@ public final class WaypointBundleService
             }
             sets.add(new PreparedSet(setData.name, waypoints));
         }
-        List<String> containerNodes = dimension.containerNodes == null
-                ? List.of()
-                : List.copyOf(dimension.containerNodes);
-        for (String node : containerNodes)
+        List<String> nodes = dimension.containerNodes == null ? List.of() : dimension.containerNodes;
+        if (!nodes.stream().allMatch(WaypointBundleService::validNode))
         {
-            if (node == null || node.isBlank() || node.contains(":") || node.contains("/"))
-            {
-                throw new IOException("halfmasa.error.waypoint_bundle_invalid");
-            }
+            throw new IOException("halfmasa.error.waypoint_bundle_invalid");
         }
-        String containerPath = dimension.containerPath == null ? "" : dimension.containerPath;
-        String worldPath = dimension.worldPath == null ? "" : dimension.worldPath;
-        String localWorldKey = dimension.localWorldKey == null ? "" : dimension.localWorldKey;
-        return new PreparedDimension(
-                dimension.node,
-                dimensionKey,
-                containerNodes,
-                containerPath,
-                worldPath,
-                localWorldKey,
-                dimension.dimensionName,
-                dimension.containerName,
-                sets);
+        boolean hasContainer = !nodes.isEmpty() || (dimension.containerPath != null && !dimension.containerPath.isBlank());
+        return new PreparedDimension(dimension.node, dimensionKey, List.copyOf(nodes), hasContainer,
+                dimension.localWorldKey, sets);
+    }
+
+    private static boolean validNode(String node)
+    {
+        return node != null && !node.isBlank() && !node.equals(".") && !node.equals("..") &&
+                !node.contains(":") && !node.contains("/") && !node.contains("\\");
     }
 
     private static MinimapWorld findOrCreateWorld(
             MinimapWorldRootContainer root,
             MinimapWorldContainer currentContainer,
-            PreparedDimension dimension)
+            PreparedDimension dimension) throws IOException
     {
-        MinimapWorld nodeMatch = null;
-        for (MinimapWorld candidate : root.getAllWorldsIterable())
+        // XWB2 paths are relative to the destination root. A dimension can contain
+        // several Xaero worlds, including siblings in the very same container.
+        MinimapWorldContainer target = root;
+        if (dimension.hasContainer())
         {
-            if (dimensionMatches(candidate, dimension))
+            for (String node : dimension.containerNodes())
             {
-                return candidate;
-            }
-            if (dimension.node().equals(candidate.getNode()) &&
-                    sameContainerNodes(candidate, dimension.containerNodes()))
-            {
-                nodeMatch = candidate;
+                target = target.addSubContainer(target.getPath().resolve(node));
             }
         }
-        if (nodeMatch != null)
+        else
         {
+            // Older bundles may lack a container. Never guess between same-dimension worlds.
+            MinimapWorld match = null;
+            for (MinimapWorld candidate : root.getAllWorldsIterable())
+            {
+                if (!candidate.getNode().equals(dimension.node()) || !dimensionMatches(candidate, dimension)) continue;
+                if (dimension.localWorldKey() != null && !dimension.localWorldKey().isBlank())
+                {
+                    if (dimension.localWorldKey().equals(candidate.getLocalWorldKey().toString())) return candidate;
+                    continue;
+                }
+                if (match != null) throw new IOException("halfmasa.error.waypoint_bundle_invalid");
+                match = candidate;
+            }
+            if (match != null) return match;
             if (dimension.dimensionKey() == null)
             {
-                return nodeMatch;
+                target = currentContainer;
+            }
+            else
+            {
+                String directory = session().getDimensionHelper().getDimensionDirectoryName(dimension.dimensionKey());
+                target = root.addSubContainer(root.getPath().resolve(directory));
             }
         }
 
-        MinimapWorldContainer targetContainer = containerFor(root, currentContainer, dimension);
-        if (targetContainer == null && dimension.dimensionKey() != null)
+        MinimapWorld existing = findWorldByNode(target, dimension.node());
+        if (existing != null)
         {
-            String dimensionNode = session().getDimensionHelper()
-                    .getDimensionDirectoryName(dimension.dimensionKey());
-            targetContainer = root.addSubContainer(root.getPath().resolve(dimensionNode));
-        }
-        if (targetContainer == null)
-        {
-            targetContainer = currentContainer;
+            if (!dimensionMatches(existing, dimension)) throw new IOException("halfmasa.error.waypoint_bundle_invalid");
+            return existing;
         }
 
-        MinimapWorld world = targetContainer.addWorld(dimension.node());
-        if (dimension.dimensionKey() != null)
-        {
-            world.setDimId(dimension.dimensionKey());
-        }
+        // addWorld(String) can rename the existing default world and move its file.
+        MinimapWorld world = MinimapWorld.Builder.begin().setContainer(target).setNode(dimension.node())
+                //#if MC == 1.21.3
+                //$$ .setDimId(dimension.dimensionKey() != null ? dimension.dimensionKey() : legacyDimension(target))
+                //#else
+                .setDimId(dimension.dimensionKey() != null ? dimension.dimensionKey() : target.getEquivalentDimKey())
+                //#endif
+                .build();
+        target.addWorld(world);
         return world;
     }
 
-    private static MinimapWorldContainer containerFor(
-            MinimapWorldRootContainer root,
-            MinimapWorldContainer currentContainer,
-            PreparedDimension dimension)
-    {
-        if (dimension.containerNodes().isEmpty())
-        {
-            return dimension.dimensionKey() == null ? currentContainer : null;
-        }
-
-        MinimapWorldContainer container = root;
-        xaero.hud.path.XaeroPath path = root.getPath();
-        for (String node : dimension.containerNodes())
-        {
-            path = path.resolve(node);
-            container = container.addSubContainer(path);
-        }
-        return container;
-    }
+    //#if MC == 1.21.3
+    //$$ // Xaero 25.3.5 derives the dimension from the first directory below the root.
+    //$$ private static ResourceKey<Level> legacyDimension(MinimapWorldContainer container)
+    //$$ {
+    //$$     var path = container.getPath();
+    //$$     if (path.getNodeCount() < 2) return null;
+    //$$     String directory = path.getAtIndex(1).getLastNode();
+    //$$     // The legacy parser strips "dim%" unconditionally, even for arbitrary container names.
+    //$$     if (!directory.startsWith("dim%")) return null;
+    //$$     return session().getDimensionHelper().getDimensionKeyForDirectoryName(directory);
+    //$$ }
+    //#endif
 
     private static boolean dimensionMatches(MinimapWorld candidate, PreparedDimension dimension)
     {
-        if (dimension.dimensionKey() != null)
-        {
-            ResourceKey<Level> candidateKey = candidate.getDimId();
-            if (dimension.dimensionKey().equals(candidateKey))
-            {
-                return true;
-            }
-            if (dimensionKeyId(dimension.dimensionKey()).equals(equivalentDimensionId(candidate)))
-            {
-                return true;
-            }
-        }
-        if (!dimension.containerPath().isBlank() && !dimension.containerNodes().isEmpty() &&
-                dimension.containerNodes().equals(containerNodes(candidate)))
-        {
-            return true;
-        }
-        return !dimension.localWorldKey().isBlank() &&
-                dimension.localWorldKey().equals(candidate.getLocalWorldKey().toString());
-    }
-
-    private static void applyDimensionNames(
-            MinimapWorldRootContainer root,
-            PreparedDimension dimension)
-    {
-        String name = dimension.containerName();
-        if ((name == null || name.isBlank()) && dimension.dimensionName() != null)
-        {
-            name = dimension.dimensionName();
-        }
-        if (!dimension.containerNodes().isEmpty() && name != null && !name.isBlank())
-        {
-            MinimapWorldContainer parent = root;
-            xaero.hud.path.XaeroPath path = root.getPath();
-            List<String> nodes = dimension.containerNodes();
-            for (int index = 0; index < nodes.size() - 1; index++)
-            {
-                path = path.resolve(nodes.get(index));
-                parent = parent.addSubContainer(path);
-            }
-            parent.setName(nodes.get(nodes.size() - 1), name);
-        }
-    }
-
-    private static boolean sameContainerNodes(MinimapWorld world, List<String> nodes)
-    {
-        return !nodes.isEmpty() && nodes.equals(containerNodes(world));
+        ResourceKey<Level> key = dimension.dimensionKey();
+        return key == null || key.equals(candidate.getDimId()) ||
+                (candidate.getDimId() == null && dimensionKeyId(key).equals(equivalentDimensionId(candidate)));
     }
 
     private static List<String> containerNodes(MinimapWorld world)
@@ -422,24 +375,6 @@ public final class WaypointBundleService
             nodes.add(containerPath.getAtIndex(index).getLastNode());
         }
         return List.copyOf(nodes);
-    }
-
-    private static String containerName(MinimapWorld world)
-    {
-        List<String> nodes = containerNodes(world);
-        if (nodes.isEmpty())
-        {
-            return null;
-        }
-
-        MinimapWorldContainer parent = world.getContainer().getRoot();
-        xaero.hud.path.XaeroPath path = parent.getPath();
-        for (int index = 0; index < nodes.size() - 1; index++)
-        {
-            path = path.resolve(nodes.get(index));
-            parent = parent.addSubContainer(path);
-        }
-        return parent.getName(nodes.get(nodes.size() - 1));
     }
 
     public static int removeDuplicatesFromCurrentSet() throws IOException
@@ -475,12 +410,14 @@ public final class WaypointBundleService
             {
                 List<Waypoint> waypoints = new ArrayList<>();
                 set.addTo(waypoints);
-                sets.add(new SetState(set, set.getName(), List.copyOf(waypoints)));
+                sets.add(new SetState(set, set.getName(), List.copyOf(waypoints),
+                        waypoints.stream().map(WaypointState::capture).toList()));
             }
             worlds.add(new WorldState(
                     world,
                     world.getContainer(),
                     world.getNode(),
+                    world.getContainer().getName(world.getNode()),
                     world.getDimId(),
                     world.getCurrentWaypointSetId(),
                     List.copyOf(sets)));
@@ -500,6 +437,7 @@ public final class WaypointBundleService
             WorldState secondWorld = findWorldState(second.worlds(), firstWorld.world());
             if (secondWorld == null || firstWorld.container() != secondWorld.container() ||
                     !Objects.equals(firstWorld.node(), secondWorld.node()) ||
+                    !Objects.equals(firstWorld.name(), secondWorld.name()) ||
                     !Objects.equals(firstWorld.dimension(), secondWorld.dimension()) ||
                     !Objects.equals(firstWorld.currentSet(), secondWorld.currentSet()) ||
                     firstWorld.sets().size() != secondWorld.sets().size())
@@ -511,6 +449,7 @@ public final class WaypointBundleService
             {
                 SetState secondSet = findSetState(secondWorld.sets(), firstSet.set());
                 if (secondSet == null || !Objects.equals(firstSet.name(), secondSet.name()) ||
+                        !firstSet.values().equals(secondSet.values()) ||
                         !sameWaypoints(firstSet.waypoints(), secondSet.waypoints()))
                 {
                     return false;
@@ -543,6 +482,7 @@ public final class WaypointBundleService
                 Path worldFile = session.getWorldManagerIO().getWorldFile(world);
                 Files.deleteIfExists(worldFile);
                 world.getContainer().removeWorld(world.getNode());
+                world.getContainer().removeName(world.getNode());
             }
         }
 
@@ -559,6 +499,7 @@ public final class WaypointBundleService
                 world.setContainer(state.container());
                 world.setNode(state.node());
                 state.container().addWorld(world);
+                if (state.name() != null) state.container().setName(state.node(), state.name());
             }
 
             world.setDimId(state.dimension());
@@ -826,20 +767,26 @@ public final class WaypointBundleService
             MinimapWorld world,
             MinimapWorldContainer container,
             String node,
+            String name,
             ResourceKey<Level> dimension,
             String currentSet,
             List<SetState> sets) {}
-    record SetState(WaypointSet set, String name, List<Waypoint> waypoints) {}
+    // Retain the original Xaero objects for restoration, but compare frozen values too.
+    record SetState(WaypointSet set, String name, List<Waypoint> waypoints, List<WaypointState> values) {}
+    private record WaypointState(WaypointData data, boolean temporary)
+    {
+        static WaypointState capture(Waypoint waypoint)
+        {
+            return new WaypointState(WaypointData.from(waypoint), waypoint.isTemporary());
+        }
+    }
     private record CoordinatesAndNote(int x, int y, int z, String note) {}
     private record PreparedDimension(
             String node,
             ResourceKey<Level> dimensionKey,
             List<String> containerNodes,
-            String containerPath,
-            String worldPath,
+            boolean hasContainer,
             String localWorldKey,
-            String dimensionName,
-            String containerName,
             List<PreparedSet> sets) {}
     private record PreparedSet(String name, List<Waypoint> waypoints) {}
 
@@ -871,7 +818,6 @@ public final class WaypointBundleService
         String worldPath;
         String localWorldKey;
         String dimensionName;
-        String containerName;
         List<SetData> sets = new ArrayList<>();
     }
 
@@ -881,37 +827,15 @@ public final class WaypointBundleService
         List<WaypointData> waypoints = new ArrayList<>();
     }
 
-    private static final class WaypointData
+    private record WaypointData(int x, int y, int z, String name, String symbol, int color, int purpose,
+            boolean disabled, boolean rotation, int yaw, boolean yIncluded, int visibility)
     {
-        int x;
-        int y;
-        int z;
-        String name;
-        String symbol;
-        int color;
-        int purpose;
-        boolean disabled;
-        boolean rotation;
-        int yaw;
-        boolean yIncluded;
-        int visibility;
-
         static WaypointData from(Waypoint waypoint)
         {
-            WaypointData data = new WaypointData();
-            data.x = waypoint.getX();
-            data.y = waypoint.getY();
-            data.z = waypoint.getZ();
-            data.name = waypoint.getName();
-            data.symbol = waypoint.getSymbol();
-            data.color = waypoint.getWaypointColor().ordinal();
-            data.purpose = waypoint.getPurpose().ordinal();
-            data.disabled = waypoint.isDisabled();
-            data.rotation = waypoint.isRotation();
-            data.yaw = waypoint.getYaw();
-            data.yIncluded = waypoint.isYIncluded();
-            data.visibility = waypoint.getVisibilityType();
-            return data;
+            return new WaypointData(waypoint.getX(), waypoint.getY(), waypoint.getZ(),
+                    waypoint.getName(), waypoint.getSymbol(), waypoint.getWaypointColor().ordinal(),
+                    waypoint.getPurpose().ordinal(), waypoint.isDisabled(), waypoint.isRotation(),
+                    waypoint.getYaw(), waypoint.isYIncluded(), waypoint.getVisibilityType());
         }
 
         Waypoint toWaypoint()
