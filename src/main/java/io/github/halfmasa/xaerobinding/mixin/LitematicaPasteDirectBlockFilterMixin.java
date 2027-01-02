@@ -34,9 +34,14 @@ public abstract class LitematicaPasteDirectBlockFilterMixin
 
     @Redirect(method = "placeBlocksWithinChunk", at = @At(value = "INVOKE", target = "Ljava/util/Map;entrySet()Ljava/util/Set;"))
     private static Set<Map.Entry<BlockPos, Object>> halfmasa$skipExcludedTicks(Map<BlockPos, Object> ticks,
+            //#if MC <= 1.21.4
+            //$$ // Capture only through the container. Later parameters vary with PasteLayerBehavior support.
+            //$$ Level world, ChunkPos chunk, String name, @Coerce Object container)
+            //#else
             Level world, ChunkPos chunk, String name, @Coerce Object container, Map<?, ?> blockEntities,
             BlockPos origin, @Coerce Object placement, @Coerce Object subRegion,
             Map<?, ?> blockTicks, Map<?, ?> fluidTicks, @Coerce Object replace, @Coerce Object layer, boolean notifyNeighbors)
+            //#endif
     {
         if (!Configs.LITEMATICA_PASTE_FILTER.getBooleanValue()) return ticks.entrySet();
         var accessor = (LitematicaFilteredContainerAccessor) container;

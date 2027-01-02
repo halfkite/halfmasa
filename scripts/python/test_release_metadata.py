@@ -47,10 +47,13 @@ class ReleaseMetadataTest(unittest.TestCase):
         self.assertNotIn("1.21", publish_versions)
         self.assertIn("1.21.1", versions)
 
-    def test_all_supported_versions_are_publishable(self):
-        versions, targets = release_metadata.load_release_settings(self.repo_root)
-        self.assertEqual(versions, targets)
-        self.assertEqual(versions, release_metadata.select_publish_versions(targets, "all"))
+    def test_litematica_patch_targets_only_affected_versions(self):
+        _, targets = release_metadata.load_release_settings(self.repo_root)
+        expected = ["1.21.1", "1.21.3", "1.21.4"]
+        self.assertEqual(expected, targets)
+        self.assertEqual(expected, release_metadata.select_publish_versions(targets, "all"))
+        with self.assertRaises(release_metadata.MetadataError):
+            release_metadata.select_publish_versions(targets, "1.21.5")
 
     def test_repository_has_no_independent_121_build_references(self):
         build_gradle = (self.repo_root / "build.gradle").read_text(encoding="utf-8")
